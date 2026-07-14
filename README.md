@@ -4,7 +4,9 @@ A short browser game about cooperation emerging across enemy lines on a quiet se
 
 ## Play
 
-Open `index.html` in any modern browser (double-click, or drag into Chrome/Edge/Firefox).
+**Online (GitHub Pages):** https://drewarrowood.github.io/live-and-let-live/
+
+Or open `index.html` in any modern browser (double-click, or drag into Chrome/Edge/Firefox).
 
 No install, no server, no accounts.
 
