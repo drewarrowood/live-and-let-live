@@ -130,14 +130,14 @@
         document.head.appendChild(style);
       }
       const el = document.createElement("div");
-      el.className = "ww1-radio";
+      el.className = "ww1-radio minimized";
       el.innerHTML = `
         <header>
           <div>
             <strong><span class="status-dot" data-dot></span>WWI FIELD RADIO</strong>
             <div class="badge">Public domain · 1914–1919 78s</div>
           </div>
-          <button type="button" data-act="min" title="Minimize">—</button>
+          <button type="button" data-act="min" title="Expand / minimize">▢</button>
         </header>
         <div class="body">
           <p class="now" data-now>Loading…</p>
@@ -154,7 +154,7 @@
             <label>Vol</label>
             <input type="range" min="0" max="1" step="0.01" value="${this.audio.volume}" data-vol />
           </div>
-          <p class="legal">Historical 78rpm transfers (Internet Archive / George Blood). Compositions & period recordings are public domain in the US. Tap ▶ if sound does not start.</p>
+          <p class="legal">PD 78s · Internet Archive / George Blood</p>
         </div>`;
       parent.appendChild(el);
       this.root = el;
