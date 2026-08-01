@@ -1,17 +1,27 @@
 {
   "done": [
     "aggressive_fire",
+    "betrayal",
+    "christmas",
+    "corps_artillery",
     "covert_signal",
+    "draft_arrives",
     "enemy_raid",
+    "green_replacements",
     "harassing_fire",
+    "hq_inspection",
     "mutual_quiet",
     "mutual_ritual",
+    "offensive_paper",
     "quiet_day",
+    "rain_day",
     "ritual_fire",
+    "rum_songs",
     "sniper_hunt",
+    "stretcher_bearers",
     "trench_raid"
   ],
   "total": 32,
-  "updated": "batch2",
-  "count": 10
+  "updated": "batch4",
+  "count": 20
 }
