@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="description" content="Mobile-first WWI quiet-sector game: build a live-and-let-live system across the wire." />
   <title>The Live and Let Live System</title>
+  <script src="ww1-radio.js" defer></script>
   <style>
     :root {
       --mud: #3d3429;
@@ -1464,7 +1465,10 @@
   let fieldRadio = null;
 
   async function startFieldRadio() {
-    if (typeof WWIRadio === "undefined") return;
+    if (typeof WWIRadio === "undefined") {
+      console.warn("Field radio script not loaded");
+      return;
+    }
     try {
       if (!fieldRadio) {
         fieldRadio = await WWIRadio.mount(document.body, {
@@ -1473,7 +1477,14 @@
           shuffle: true,
         });
       }
+      // Explicit play from the Take Command click (user gesture chain)
       await fieldRadio.play();
+      // If still paused (slow buffer), one more attempt shortly after
+      if (fieldRadio.audio && fieldRadio.audio.paused) {
+        setTimeout(() => {
+          fieldRadio.play().catch(() => {});
+        }, 250);
+      }
     } catch (err) {
       console.warn("Field radio could not start", err);
     }
@@ -1498,7 +1509,7 @@
     showScreen("game");
     renderAll();
     // Unlock + start PD wartime 78s (browser requires user gesture)
-    startFieldRadio();
+    void startFieldRadio();
   }
 
   // Hooks
@@ -1512,8 +1523,6 @@
   });
 })();
   </script>
-  <!-- Public-domain WWI field radio (historical 78rpm transfers) -->
-  <script src="ww1-radio.js"></script>
 </body>
 </html>
 

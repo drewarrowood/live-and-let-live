@@ -61,6 +61,11 @@
     }
     .ww1-radio.minimized .body { display: none; }
     .ww1-radio select { flex: 1; min-width: 0; }
+    .ww1-radio .status-dot {
+      display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+      background: #6a7a58; margin-right: 6px; vertical-align: middle;
+    }
+    .ww1-radio .status-dot.on { background: #7dba5c; box-shadow: 0 0 6px #7dba5c; }
     `;
   }
 
@@ -70,13 +75,26 @@
       this.playlist = opts.playlist || FALLBACK_PLAYLIST.slice();
       this.index = 0;
       this.shuffle = !!opts.shuffle;
+      this._wantPlay = false;
+      this._failStreak = 0;
       this.audio = new Audio();
-      this.audio.preload = "metadata";
+      this.audio.preload = "auto";
       this.audio.volume = opts.volume != null ? opts.volume : 0.35;
       this.audio.addEventListener("ended", () => this.next(true));
+      this.audio.addEventListener("play", () => {
+        this._wantPlay = true;
+        this._failStreak = 0;
+        this._updateUI();
+      });
+      this.audio.addEventListener("pause", () => this._updateUI());
+      this.audio.addEventListener("playing", () => this._updateUI());
+      this.audio.addEventListener("waiting", () => this._updateUI());
       this.audio.addEventListener("error", () => {
         console.warn("[WWIRadio] failed to load", this.currentSrc());
-        this.next(true);
+        this._failStreak++;
+        // Avoid infinite skip loops if the whole pack is missing
+        if (this._failStreak < this.playlist.length) this.next(this._wantPlay);
+        else this._updateUI();
       });
       this.root = null;
       this._dragging = null;
@@ -116,7 +134,7 @@
       el.innerHTML = `
         <header>
           <div>
-            <strong>WWI FIELD RADIO</strong>
+            <strong><span class="status-dot" data-dot></span>WWI FIELD RADIO</strong>
             <div class="badge">Public domain · 1914–1919 78s</div>
           </div>
           <button type="button" data-act="min" title="Minimize">—</button>
@@ -136,13 +154,17 @@
             <label>Vol</label>
             <input type="range" min="0" max="1" step="0.01" value="${this.audio.volume}" data-vol />
           </div>
-          <p class="legal">Historical 78rpm transfers (Internet Archive / George Blood). Compositions &amp; period recordings are public domain in the US. Autoplay may require a click.</p>
+          <p class="legal">Historical 78rpm transfers (Internet Archive / George Blood). Compositions & period recordings are public domain in the US. Tap ▶ if sound does not start.</p>
         </div>`;
       parent.appendChild(el);
       this.root = el;
       this._bind();
       this._fillSelect();
-      this.load(0, false);
+      // Prefer a random first track when shuffle is on so it feels "live"
+      if (this.shuffle && this.playlist.length > 1) {
+        this.index = Math.floor(Math.random() * this.playlist.length);
+      }
+      await this.load(this.index, false);
       return this;
     }
 
@@ -155,6 +177,9 @@
         this.shuffle = !this.shuffle;
         e.currentTarget.classList.toggle("active", this.shuffle);
       };
+      if (this.shuffle) {
+        el.querySelector("[data-act=shuffle]").classList.add("active");
+      }
       el.querySelector("[data-act=min]").onclick = () => el.classList.toggle("minimized");
       el.querySelector("[data-vol]").oninput = (e) => {
         this.audio.volume = Number(e.target.value);
@@ -199,31 +224,104 @@
       if (!this.root) return;
       const t = this.current();
       const now = this.root.querySelector("[data-now]");
+      const playing = !this.audio.paused && !this.audio.ended;
       now.innerHTML = t
         ? `<strong>${escapeHtml(t.title)}</strong><br/><em>${escapeHtml(t.note || t.year || "")}</em>`
         : "—";
       const playBtn = this.root.querySelector("[data-act=play]");
-      playBtn.textContent = this.audio.paused ? "▶" : "❚❚";
+      playBtn.textContent = playing ? "❚❚" : "▶";
+      const dot = this.root.querySelector("[data-dot]");
+      if (dot) dot.classList.toggle("on", playing);
       const sel = this.root.querySelector("[data-track]");
       if (sel) sel.value = String(this.index);
     }
 
+    /**
+     * Load track i. Returns a promise that resolves when enough data is ready
+     * (or on error). Optionally starts playback.
+     */
     load(i, autoplay) {
-      if (!this.playlist.length) return;
+      if (!this.playlist.length) return Promise.resolve();
       this.index = ((i % this.playlist.length) + this.playlist.length) % this.playlist.length;
-      this.audio.src = this.currentSrc();
-      this._updateUI();
-      if (autoplay) {
-        this.audio.play().catch(() => {
-          /* browser blocked autoplay */
-        });
+      const src = this.currentSrc();
+      this._wantPlay = !!autoplay;
+
+      return new Promise((resolve) => {
+        const audio = this.audio;
+        const onReady = () => {
+          cleanup();
+          this._updateUI();
+          if (autoplay) {
+            this._startPlayback().finally(resolve);
+          } else {
+            resolve();
+          }
+        };
+        const onError = () => {
+          cleanup();
+          this._updateUI();
+          resolve();
+        };
+        const cleanup = () => {
+          audio.removeEventListener("canplay", onReady);
+          audio.removeEventListener("loadeddata", onReady);
+          audio.removeEventListener("error", onError);
+        };
+
+        audio.addEventListener("canplay", onReady, { once: true });
+        audio.addEventListener("loadeddata", onReady, { once: true });
+        audio.addEventListener("error", onError, { once: true });
+
+        // Force a fresh load so we don't stick on a poster/first-buffer frame
+        if (audio.src !== new URL(src, location.href).href) {
+          audio.src = src;
+        } else {
+          audio.src = src;
+        }
+        audio.load();
+        this._updateUI();
+
+        // If already buffered enough (cached), canplay may have already fired
+        if (audio.readyState >= 2) {
+          onReady();
+        }
+      });
+    }
+
+    async _startPlayback() {
+      try {
+        // Resume AudioContext-style unlock isn't needed for HTMLAudioElement,
+        // but play() must happen (or continue) from a user gesture when possible.
+        await this.audio.play();
+        this._wantPlay = true;
+        this._failStreak = 0;
+      } catch (err) {
+        console.warn("[WWIRadio] play blocked or failed:", err && err.message ? err.message : err);
+        // Retry once after a short buffer wait
+        try {
+          await new Promise((r) => setTimeout(r, 180));
+          await this.audio.play();
+          this._wantPlay = true;
+        } catch (err2) {
+          console.warn("[WWIRadio] retry play failed:", err2 && err2.message ? err2.message : err2);
+        }
       }
+      this._updateUI();
     }
 
     play() {
-      return this.audio.play().then(() => this._updateUI()).catch(() => this._updateUI());
+      this._wantPlay = true;
+      if (!this.audio.src) {
+        return this.load(this.index, true);
+      }
+      // If media never got past HAVE_NOTHING, reload then play
+      if (this.audio.readyState < 2) {
+        return this.load(this.index, true);
+      }
+      return this._startPlayback();
     }
     pause() {
+      this._wantPlay = false;
       this.audio.pause();
       this._updateUI();
     }
@@ -237,22 +335,21 @@
         if (this.playlist.length > 1) {
           while (n === this.index) n = Math.floor(Math.random() * this.playlist.length);
         }
-        this.load(n, autoplay);
-      } else {
-        this.load(this.index + 1, autoplay);
+        return this.load(n, autoplay);
       }
+      return this.load(this.index + 1, autoplay);
     }
     prev(autoplay) {
-      this.load(this.index - 1, autoplay);
+      return this.load(this.index - 1, autoplay);
     }
   }
 
   function escapeHtml(s) {
     return String(s || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+      .replace(/&/g, "\u0026amp;")
+      .replace(/</g, "\u0026lt;")
+      .replace(/>/g, "\u0026gt;")
+      .replace(/"/g, "\u0026quot;");
   }
 
   WWIRadio.mount = async function (parent, opts) {
