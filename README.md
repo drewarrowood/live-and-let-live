@@ -17,6 +17,10 @@ Tapping **Take Command** starts a floating **WWI Field Radio** with public-domai
 - Use the radio widget to pause, skip, shuffle, or change volume.
 - Compositions and pre-1929 US recordings are public domain in the United States.
 
+### Sector films (day-result newsreels)
+
+After each day, a short **grainy black-and-white Pathé-style newsreel** plays — silent 1915–16 footage matched to what happened (ritual fire, raids, Christmas, inspections, endings, etc.). There are **32 clips** under `assets/video/newsreels/`, selected by a small priority catalog (`catalog.json`).
+
 ## Premise
 
 You command a British infantry company opposite a German company. High Command wants aggression and “offensive spirit.” Your men want to survive until relief.
@@ -45,6 +49,7 @@ Survive **30 days** until battalion relief. Multiple endings depend on trust, ca
 - Sticky stats on small screens
 - Safe-area padding for notched phones
 - Single-column posture list by default; two columns on wider phones
+- Newsreels sized for phone portrait (2:3)
 
 ## Historical note
 

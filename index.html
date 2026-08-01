@@ -378,6 +378,78 @@
 
     .event-banner.show { display: block; }
 
+    /* Pathé-style day-result newsreel */
+    .newsreel {
+      display: none;
+      margin-bottom: 1rem;
+      background: #0a0908;
+      border: 1px solid var(--mud-light);
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+    }
+    .newsreel.show { display: block; animation: fadeIn 0.35s ease; }
+    .newsreel-frame {
+      position: relative;
+      background: #000;
+      aspect-ratio: 2 / 3;
+      max-height: min(48vh, 420px);
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .newsreel-frame video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      filter: contrast(1.05) grayscale(1);
+    }
+    .newsreel-frame::after {
+      content: "";
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      box-shadow: inset 0 0 40px rgba(0,0,0,0.55);
+      background:
+        repeating-linear-gradient(
+          90deg,
+          transparent,
+          transparent 2px,
+          rgba(255,255,255,0.015) 2px,
+          rgba(255,255,255,0.015) 3px
+        );
+      mix-blend-mode: soft-light;
+    }
+    .newsreel-caption {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.55rem 0.75rem 0.65rem;
+      border-top: 1px solid var(--mud);
+      background: linear-gradient(180deg, #1a1612, #120f0c);
+      font-size: 0.82rem;
+    }
+    .newsreel-tag {
+      font-size: 0.65rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--flare);
+      flex-shrink: 0;
+    }
+    .newsreel-label {
+      color: var(--khaki);
+      font-style: italic;
+      text-align: right;
+    }
+    .ending .newsreel {
+      display: block;
+      margin: 1rem 0 1.25rem;
+    }
+    .ending .newsreel-frame {
+      max-height: min(42vh, 360px);
+    }
+
     /* End screen */
     .ending {
       background: rgba(20, 18, 14, 0.95);
@@ -593,6 +665,16 @@
         <div class="date" id="day-date">—</div>
       </div>
 
+      <div class="newsreel" id="newsreel" aria-live="polite">
+        <div class="newsreel-frame">
+          <video id="newsreel-video" playsinline muted loop preload="metadata"></video>
+        </div>
+        <div class="newsreel-caption">
+          <span class="newsreel-tag">Sector film · 1915</span>
+          <span class="newsreel-label" id="newsreel-label">—</span>
+        </div>
+      </div>
+
       <div class="log" id="log" aria-live="polite"></div>
 
       <div class="actions">
@@ -701,10 +783,110 @@
       startDate: new Date(1915, 11, 1), // 1 Dec 1915 (Christmas can fall in-run)
       log: [],
       eventText: null,
+      eventId: null,
+      dayMeta: null,
       gameOver: false,
       ending: null,
       inspectionTomorrow: false,
       greenReplacements: false,
+    };
+  }
+
+  // --- Sector newsreels (Pathé-style day results) ---
+  const NEWSREEL_BASE = "assets/video/newsreels/";
+  let newsreelCatalog = null;
+  let newsreelReady = false;
+
+  async function loadNewsreelCatalog() {
+    if (newsreelCatalog) return newsreelCatalog;
+    try {
+      const res = await fetch(NEWSREEL_BASE + "catalog.json");
+      if (!res.ok) throw new Error("catalog " + res.status);
+      newsreelCatalog = await res.json();
+      newsreelReady = true;
+    } catch (err) {
+      console.warn("Newsreel catalog unavailable", err);
+      newsreelCatalog = { clips: [] };
+    }
+    return newsreelCatalog;
+  }
+
+  function pickNewsreel(ctx) {
+    if (!newsreelCatalog || !newsreelCatalog.clips) return null;
+    const quietEnemy = ["quiet", "ritual", "signal"].includes(ctx.enemy);
+    let best = null;
+    let bestPri = -1;
+
+    for (const clip of newsreelCatalog.clips) {
+      const m = clip.match || {};
+      let ok = false;
+
+      if (m.ending && ctx.ending && m.ending.includes(ctx.ending)) ok = true;
+      if (m.eventId && ctx.eventId && m.eventId === ctx.eventId) ok = true;
+      if (m.flag && ctx.flags && ctx.flags[m.flag]) ok = true;
+      if (m.both && m.both.includes(ctx.player) && m.both.includes(ctx.enemy)) ok = true;
+      if (m.player && m.player.includes(ctx.player) && !m.both && !m.enemyQuiet) ok = true;
+      if (m.enemy && m.enemy.includes(ctx.enemy)) ok = true;
+      if (m.enemyQuiet && m.player && m.player.includes(ctx.player) && quietEnemy) ok = true;
+      if (m.atmosphere && !ctx.ending && !ctx.eventId) {
+        // low-priority filler only if nothing stronger later; allow as candidate
+        ok = true;
+      }
+
+      if (!ok) continue;
+      const pri = m.priority || 0;
+      if (pri > bestPri) {
+        bestPri = pri;
+        best = clip;
+      }
+    }
+    return best;
+  }
+
+  function playNewsreel(clip, mountInEnding) {
+    const host = mountInEnding ? null : $("newsreel");
+    const video = $("newsreel-video");
+    const label = $("newsreel-label");
+    if (!clip || !video) {
+      if (host) host.classList.remove("show");
+      return;
+    }
+
+    if (host) {
+      host.classList.add("show");
+      label.textContent = clip.label || clip.id;
+      video.src = NEWSREEL_BASE + clip.file;
+      video.currentTime = 0;
+      const p = video.play();
+      if (p && p.catch) p.catch(() => {});
+    }
+  }
+
+  function stopNewsreel() {
+    const video = $("newsreel-video");
+    const host = $("newsreel");
+    if (video) {
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+    }
+    if (host) host.classList.remove("show");
+  }
+
+  function buildDayContext(playerAction, enemyAction, ourLoss, theirLoss, extraFlags) {
+    const flags = Object.assign({}, extraFlags || {});
+    if (ourLoss === 0 && theirLoss === 0) flags.no_casualties = true;
+    if (S.trust >= 70 && S.systemLevel >= 2) flags.high_trust = true;
+    if (S.systemLevel === 0 && (playerAction === "aggressive" || enemyAction === "aggressive" || playerAction === "raid" || enemyAction === "raid")) {
+      flags.hostility = true;
+    }
+    if (S.truceBroken || S.betrayalMemory >= 2) flags.betrayal = true;
+    return {
+      player: playerAction,
+      enemy: enemyAction,
+      eventId: S.eventId,
+      flags,
+      ending: null,
     };
   }
 
@@ -835,8 +1017,11 @@
   // --- Resolve day ---
   function resolveDay(playerAction) {
     S.eventText = null;
+    S.eventId = null;
+    S.dayMeta = null;
     const logs = [];
     const enemyAction = chooseEnemyAction(playerAction);
+    const flags = {};
 
     let ourLoss = 0;
     let theirLoss = 0;
@@ -1022,10 +1207,12 @@
       S.truceBroken = true;
       S.betrayalMemory = 3;
       trustDelta -= 15;
+      flags.betrayal = true;
       logs.push({ t: "bad", m: "You break an understanding. Across the wire, they will remember this week." });
     }
     if (S.trust >= 50 && eAgg >= 3 && pAgg <= 0) {
       S.betrayalMemory = Math.min(3, S.betrayalMemory + 1);
+      flags.betrayal = true;
       logs.push({ t: "warn", m: "They broke the custom. Trust is a casualty." });
     }
 
@@ -1050,12 +1237,14 @@
       hqDelta += ev.hq || 0;
       moraleDelta += ev.morale || 0;
       S.eventText = ev.text;
+      S.eventId = ev.id || null;
       logs.push({ t: "event", m: ev.text });
     }
 
     // Weather / attrition trickle
     if (chance(0.15)) {
       ourLoss += 1;
+      flags.attrition = true;
       logs.push({ t: "sys", m: "Mud, fever, or a random shell from far off. One man down without a battle." });
     }
 
@@ -1089,6 +1278,7 @@
     });
 
     S.log = logs;
+    S.dayMeta = buildDayContext(playerAction, enemyAction, ourLoss, theirLoss, flags);
   }
 
   function rollEvent() {
@@ -1101,6 +1291,7 @@
     // Christmas adjacent
     if (month === 11 && date === 25) {
       return {
+        id: "christmas",
         text: "Christmas Day. In places along the front, something larger than orders moves men. Carols. A football rumour. Officers tense.",
         trust: rand(10, 20),
         hq: rand(5, 12),
@@ -1113,6 +1304,7 @@
     if (S.inspectionTomorrow) {
       S.inspectionTomorrow = false;
       return {
+        id: "inspection",
         text: "Brigade inspection. You must look sharp and warlike. Every loophole manned. The understanding holds its breath.",
         trust: -rand(2, 6),
         hq: -rand(8, 14),
@@ -1128,6 +1320,7 @@
       {
         w: 10,
         f: () => ({
+          id: "artillery",
           text: "Corps artillery drops a 'hate' on their support line. The quiet sector is quiet no longer for an hour.",
           trust: -rand(4, 10),
           ourLoss: chance(0.25) ? 1 : 0,
@@ -1141,6 +1334,7 @@
         f: () => {
           S.inspectionTomorrow = true;
           return {
+            id: "inspection_warn",
             text: "Word comes down: a staff visit tomorrow. Polish the war. Hide the washing line.",
             trust: 0,
             hq: rand(2, 5),
@@ -1153,6 +1347,7 @@
         f: () => {
           S.greenReplacements = true;
           return {
+            id: "green_enemy",
             text: "They have relief opposite. Fresh faces. New unit. They do not know the local customs yet.",
             trust: -rand(12, 22),
             morale: -3,
@@ -1167,6 +1362,7 @@
           const n = rand(4, 12);
           S.men = clamp(S.men + n, 0, 140);
           return {
+            id: "draft",
             text: `A draft of ${n} replacements arrives in the dark. Some are boys. The old hands teach them who not to shoot at breakfast.`,
             trust: 0,
             morale: rand(0, 3),
@@ -1177,6 +1373,7 @@
       {
         w: 8,
         f: () => ({
+          id: "rain",
           text: "Rain for fourteen hours. Rifles foul. Everyone hates the same sky.",
           trust: rand(1, 4),
           morale: -rand(2, 5),
@@ -1186,6 +1383,7 @@
       {
         w: 5,
         f: () => ({
+          id: "stretcher",
           text: "A wounded man cries between the lines. Both sides hold fire while stretcher-bearers crawl.",
           trust: rand(5, 12),
           morale: rand(1, 4),
@@ -1195,6 +1393,7 @@
       {
         w: 5,
         f: () => ({
+          id: "paper",
           text: "Division demands a 'spirit of the offensive' report. Paper bullets. Still dangerous.",
           trust: 0,
           hq: rand(6, 12),
@@ -1204,6 +1403,7 @@
       {
         w: 4,
         f: () => ({
+          id: "rum",
           text: "Rum issue. Songs travel farther than they should. An NCO pretends not to hear the German chorus.",
           trust: rand(3, 8),
           morale: rand(4, 8),
@@ -1213,6 +1413,7 @@
       {
         w: 4,
         f: () => ({
+          id: "raid_pressure",
           text: "A brass hat at the rear wants a prisoner. Pressure for a raid within the week.",
           trust: -2,
           hq: rand(4, 8),
@@ -1224,6 +1425,7 @@
         f: () => {
           S.greenReplacements = false;
           return {
+            id: "old_company",
             text: "Opposite, the old company is back — men who knew the mealtime truce. A helmet tips, almost like a nod.",
             trust: rand(8, 15),
             morale: 2,
@@ -1414,23 +1616,16 @@
     resolveDay(id);
     renderAll();
 
+    // Day-result sector film
+    const clip = pickNewsreel(S.dayMeta || { player: id });
+    playNewsreel(clip);
+
     if (checkEnd()) {
-      // brief delay feel
-      setTimeout(showEnding, 400);
+      setTimeout(showEnding, 900);
       return;
     }
 
     S.day++;
-    // Morning briefing for new day
-    const morning = {
-      t: "sys",
-      m: `Dawn, day ${S.day}. Stand-to. Mist on the wire. ${S.men} effectives. Opposite, roughly ${S.enemyMen}.`,
-    };
-    // Keep yesterday log visible; prepend isn't needed — next action clears
-    // Actually resolveDay replaces log. Add morning at start of next resolve.
-    // For now show end-of-day; on next click resolve replaces.
-    // Add a continue state: disable double? ok
-
     // Soft: green replacements fade
     if (S.greenReplacements && chance(0.35)) S.greenReplacements = false;
 
@@ -1440,9 +1635,33 @@
 
   function showEnding() {
     const e = ENDINGS[S.ending] || ENDINGS.survived;
+    const endClip = pickNewsreel({
+      player: S.lastPlayer,
+      enemy: S.lastEnemy,
+      eventId: null,
+      flags: {},
+      ending: S.ending,
+    });
+
+    stopNewsreel();
+
+    const reelHtml = endClip
+      ? `<div class="newsreel show ending-reel">
+          <div class="newsreel-frame">
+            <video id="ending-newsreel-video" playsinline muted loop autoplay preload="metadata"
+              src="${NEWSREEL_BASE + endClip.file}"></video>
+          </div>
+          <div class="newsreel-caption">
+            <span class="newsreel-tag">Final reel</span>
+            <span class="newsreel-label">${endClip.label || endClip.id}</span>
+          </div>
+        </div>`
+      : "";
+
     $("ending").innerHTML = `
       <h2>${e.title}</h2>
       <div class="epitaph">${e.epitaph}</div>
+      ${reelHtml}
       <p>${e.text}</p>
       <div class="scoreboard">
         <div><span>Days held</span>${Math.min(S.day, DAYS_GOAL)}</div>
@@ -1460,6 +1679,11 @@
       </p>
     `;
     showScreen("end");
+    const ev = document.getElementById("ending-newsreel-video");
+    if (ev) {
+      const p = ev.play();
+      if (p && p.catch) p.catch(() => {});
+    }
   }
 
   let fieldRadio = null;
@@ -1492,6 +1716,7 @@
 
   function startGame() {
     newGame();
+    stopNewsreel();
     S.log = [
       {
         t: "event",
@@ -1510,7 +1735,11 @@
     renderAll();
     // Unlock + start PD wartime 78s (browser requires user gesture)
     void startFieldRadio();
+    void loadNewsreelCatalog();
   }
+
+  // Prefetch catalog early
+  void loadNewsreelCatalog();
 
   // Hooks
   $("btn-start").addEventListener("click", startGame);
