@@ -1,28 +1,21 @@
 # The Live and Let Live System
 
-A short browser game about cooperation emerging across enemy lines on a quiet sector of the Western Front (1915–1916).
+A short **mobile-first** browser game about cooperation emerging across enemy lines on a quiet sector of the Western Front (1915–1916).
 
 ## Play
 
 **Online (GitHub Pages):** https://drewarrowood.github.io/live-and-let-live/
 
-Or open `index.html` in any modern browser (double-click, or drag into Chrome/Edge/Firefox).
+Or open `index.html` in any modern browser / phone.
 
-No install, no server, no accounts.
+No install, no server, no accounts. Add to Home Screen on iOS/Android for an app-like feel.
 
 ### Field radio (background music)
 
-Clicking **Take Command** starts a floating **WWI Field Radio** with public-domain wartime songs (historical 78rpm transfers from Internet Archive). Tracks include *Over There*, *Tipperary*, *Pack Up Your Troubles*, *Keep the Home-Fires Burning*, and more — see `assets/audio/playlist.json`.
+Tapping **Take Command** starts a floating **WWI Field Radio** with public-domain wartime songs (historical 78rpm transfers from Internet Archive). Tracks include *Over There*, *Tipperary*, *Pack Up Your Troubles*, *Keep the Home-Fires Burning*, and more — see `assets/audio/playlist.json`.
 
-- Use the radio widget (bottom-right) to pause, skip, shuffle, or change volume.
+- Use the radio widget to pause, skip, shuffle, or change volume.
 - Compositions and pre-1929 US recordings are public domain in the United States.
-- Prefer serving the folder over `http://` if a browser blocks `file://` audio:
-
-```powershell
-cd C:\Users\drewa\groktest\games\live-and-let-live
-python -m http.server 8766
-# then open http://localhost:8766/
-```
 
 ## Premise
 
@@ -45,6 +38,13 @@ Survive **30 days** until battalion relief. Multiple endings depend on trust, ca
 | **Sniper Hunt** | Kills trust and sometimes men |
 | **Aggressive Fire** | Pleases HQ; hardens the enemy |
 | **Trench Raid** | Blood, glory, and the end of customs |
+
+## Mobile
+
+- Large tap targets for trench actions
+- Sticky stats on small screens
+- Safe-area padding for notched phones
+- Single-column posture list by default; two columns on wider phones
 
 ## Historical note
 
