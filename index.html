@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a1814" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="Mobile-first WWI quiet-sector game: build a live-and-let-live system across the wire." />
   <title>The Live and Let Live System</title>
   <style>
     :root {
@@ -447,9 +451,77 @@
 
     .help-box li { margin-bottom: 0.35rem; }
 
-    @media (max-width: 520px) {
-      .action-grid { grid-template-columns: 1fr; }
-      .ending .scoreboard { grid-template-columns: 1fr; }
+    /* Mobile-first base */
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    body {
+      padding-bottom: max(5.5rem, calc(env(safe-area-inset-bottom) + 4.5rem));
+      overscroll-behavior-y: none;
+    }
+    .shell {
+      max-width: 42rem;
+      padding: max(0.75rem, env(safe-area-inset-top)) 0.85rem 1.5rem;
+    }
+    header.banner h1 { font-size: clamp(1.25rem, 5.2vw, 2rem); }
+    .stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: linear-gradient(180deg, rgba(15,14,12,0.97), rgba(15,14,12,0.92));
+      padding: 0.35rem 0 0.5rem;
+      margin-left: -0.15rem;
+      margin-right: -0.15rem;
+    }
+    .stat .value { font-size: 1.1rem; }
+    .trench-map { height: 96px; border-radius: 10px; }
+    .log {
+      min-height: 100px;
+      max-height: 38vh;
+      border-radius: 10px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .action-grid {
+      grid-template-columns: 1fr;
+      gap: 0.5rem;
+    }
+    .action-grid button {
+      min-height: 4.5rem;
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+      touch-action: manipulation;
+    }
+    .action-grid button .name { font-size: 1rem; }
+    .action-grid button .hint { font-size: 0.8rem; }
+    button, .btn {
+      min-height: 2.75rem;
+      border-radius: 10px;
+      touch-action: manipulation;
+    }
+    .btn-row { flex-direction: column; }
+    .btn-row button { width: 100%; }
+    .title-card, .ending, .help-box { border-radius: 12px; }
+    .ending .scoreboard { grid-template-columns: 1fr 1fr; }
+
+    @media (min-width: 540px) {
+      .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .action-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .btn-row { flex-direction: row; }
+      .btn-row button { width: auto; }
+    }
+    @media (min-width: 820px) {
+      .shell { max-width: 920px; }
+      .stats { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); position: static; background: transparent; }
+      .action-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+    }
+
+    /* Field radio: keep above home indicator on phones */
+    .ww1-radio {
+      bottom: max(10px, env(safe-area-inset-bottom)) !important;
+      right: max(10px, env(safe-area-inset-right)) !important;
+      left: max(10px, env(safe-area-inset-left));
+      width: auto !important;
+      max-width: min(340px, calc(100vw - 20px));
+      margin-left: auto;
     }
   </style>
 </head>
