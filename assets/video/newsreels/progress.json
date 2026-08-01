@@ -10,18 +10,23 @@
     "green_replacements",
     "harassing_fire",
     "hq_inspection",
+    "mud_attrition",
     "mutual_quiet",
     "mutual_ritual",
+    "night_flare",
     "offensive_paper",
+    "old_company",
     "quiet_day",
+    "raid_pressure",
     "rain_day",
     "ritual_fire",
     "rum_songs",
     "sniper_hunt",
+    "stand_to_dawn",
     "stretcher_bearers",
     "trench_raid"
   ],
   "total": 32,
-  "updated": "batch4",
-  "count": 20
+  "updated": "batch5",
+  "count": 25
 }
