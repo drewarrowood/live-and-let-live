@@ -1,0 +1,17 @@
+{
+  "done": [
+    "aggressive_fire",
+    "covert_signal",
+    "enemy_raid",
+    "harassing_fire",
+    "mutual_quiet",
+    "mutual_ritual",
+    "quiet_day",
+    "ritual_fire",
+    "sniper_hunt",
+    "trench_raid"
+  ],
+  "total": 32,
+  "updated": "batch2",
+  "count": 10
+}

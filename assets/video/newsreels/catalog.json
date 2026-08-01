@@ -1,0 +1,199 @@
+{
+  "version": 1,
+  "style": "silent 1915–1916 newsreel, grainy black-and-white 16mm, film scratches and flicker",
+  "basePath": "assets/video/newsreels/",
+  "clips": [
+    {
+      "id": "ritual_fire",
+      "file": "ritual_fire.mp4",
+      "label": "Ritual Fire",
+      "match": { "priority": 40, "player": ["ritual"] }
+    },
+    {
+      "id": "quiet_day",
+      "file": "quiet_day.mp4",
+      "label": "Quiet Sector",
+      "match": { "priority": 40, "player": ["quiet"] }
+    },
+    {
+      "id": "covert_signal",
+      "file": "covert_signal.mp4",
+      "label": "Across the Wire",
+      "match": { "priority": 45, "player": ["signal"] }
+    },
+    {
+      "id": "harassing_fire",
+      "file": "harassing_fire.mp4",
+      "label": "Harassing Fire",
+      "match": { "priority": 40, "player": ["harass"] }
+    },
+    {
+      "id": "sniper_hunt",
+      "file": "sniper_hunt.mp4",
+      "label": "Sniper",
+      "match": { "priority": 42, "player": ["sniper"] }
+    },
+    {
+      "id": "aggressive_fire",
+      "file": "aggressive_fire.mp4",
+      "label": "Aggressive Fire",
+      "match": { "priority": 40, "player": ["aggressive"] }
+    },
+    {
+      "id": "trench_raid",
+      "file": "trench_raid.mp4",
+      "label": "Trench Raid",
+      "match": { "priority": 55, "player": ["raid"] }
+    },
+    {
+      "id": "enemy_raid",
+      "file": "enemy_raid.mp4",
+      "label": "Enemy Raid",
+      "match": { "priority": 60, "enemy": ["raid"] }
+    },
+    {
+      "id": "mutual_ritual",
+      "file": "mutual_ritual.mp4",
+      "label": "Scheduled Fire",
+      "match": { "priority": 50, "both": ["ritual"] }
+    },
+    {
+      "id": "mutual_quiet",
+      "file": "mutual_quiet.mp4",
+      "label": "Live and Let Live",
+      "match": { "priority": 50, "player": ["quiet"], "enemyQuiet": true }
+    },
+    {
+      "id": "betrayal",
+      "file": "betrayal.mp4",
+      "label": "Understanding Broken",
+      "match": { "priority": 70, "flag": "betrayal" }
+    },
+    {
+      "id": "christmas",
+      "file": "christmas.mp4",
+      "label": "Christmas Day",
+      "match": { "priority": 90, "eventId": "christmas" }
+    },
+    {
+      "id": "hq_inspection",
+      "file": "hq_inspection.mp4",
+      "label": "Brigade Inspection",
+      "match": { "priority": 80, "eventId": "inspection" }
+    },
+    {
+      "id": "corps_artillery",
+      "file": "corps_artillery.mp4",
+      "label": "Corps Hate",
+      "match": { "priority": 80, "eventId": "artillery" }
+    },
+    {
+      "id": "green_replacements",
+      "file": "green_replacements.mp4",
+      "label": "Fresh Troops Opposite",
+      "match": { "priority": 80, "eventId": "green_enemy" }
+    },
+    {
+      "id": "draft_arrives",
+      "file": "draft_arrives.mp4",
+      "label": "Draft Arrives",
+      "match": { "priority": 80, "eventId": "draft" }
+    },
+    {
+      "id": "rain_day",
+      "file": "rain_day.mp4",
+      "label": "Flanders Rain",
+      "match": { "priority": 75, "eventId": "rain" }
+    },
+    {
+      "id": "stretcher_bearers",
+      "file": "stretcher_bearers.mp4",
+      "label": "Between the Lines",
+      "match": { "priority": 85, "eventId": "stretcher" }
+    },
+    {
+      "id": "offensive_paper",
+      "file": "offensive_paper.mp4",
+      "label": "Spirit of the Offensive",
+      "match": { "priority": 75, "eventId": "paper" }
+    },
+    {
+      "id": "rum_songs",
+      "file": "rum_songs.mp4",
+      "label": "Rum Issue",
+      "match": { "priority": 75, "eventId": "rum" }
+    },
+    {
+      "id": "raid_pressure",
+      "file": "raid_pressure.mp4",
+      "label": "Orders from the Rear",
+      "match": { "priority": 75, "eventId": "raid_pressure" }
+    },
+    {
+      "id": "old_company",
+      "file": "old_company.mp4",
+      "label": "Familiar Faces",
+      "match": { "priority": 80, "eventId": "old_company" }
+    },
+    {
+      "id": "stand_to_dawn",
+      "file": "stand_to_dawn.mp4",
+      "label": "Stand-To",
+      "match": { "priority": 20, "atmosphere": true }
+    },
+    {
+      "id": "night_flare",
+      "file": "night_flare.mp4",
+      "label": "Star Shell",
+      "match": { "priority": 25, "atmosphere": true }
+    },
+    {
+      "id": "mud_attrition",
+      "file": "mud_attrition.mp4",
+      "label": "Mud and Fever",
+      "match": { "priority": 65, "flag": "attrition" }
+    },
+    {
+      "id": "no_casualties",
+      "file": "no_casualties.mp4",
+      "label": "No One Killed",
+      "match": { "priority": 30, "flag": "no_casualties" }
+    },
+    {
+      "id": "high_trust",
+      "file": "high_trust.mp4",
+      "label": "Mealtime Truce",
+      "match": { "priority": 48, "flag": "high_trust" }
+    },
+    {
+      "id": "open_hostility",
+      "file": "open_hostility.mp4",
+      "label": "Open Hostility",
+      "match": { "priority": 35, "flag": "hostility" }
+    },
+    {
+      "id": "relief_arrives",
+      "file": "relief_arrives.mp4",
+      "label": "Battalion Relief",
+      "match": { "priority": 95, "ending": ["survived", "quiet", "liveletlive", "iron", "butcher"] }
+    },
+    {
+      "id": "relieved_command",
+      "file": "relieved_command.mp4",
+      "label": "Relieved of Command",
+      "match": { "priority": 95, "ending": ["relieved", "mutiny"] }
+    },
+    {
+      "id": "company_destroyed",
+      "file": "company_destroyed.mp4",
+      "label": "Company Spent",
+      "match": { "priority": 95, "ending": ["destroyed"] }
+    },
+    {
+      "id": "inspection_warning",
+      "file": "inspection_warning.mp4",
+      "label": "Staff Visit Tomorrow",
+      "match": { "priority": 78, "eventId": "inspection_warn" }
+    }
+  ]
+}
