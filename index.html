@@ -6,9 +6,11 @@
   <meta name="theme-color" content="#1a1814" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="description" content="Mobile-first WWI quiet-sector game: build a live-and-let-live system across the wire." />
+  <meta name="description" content="One-screen WWI quiet-sector game: live-and-let-live above the wire, and the clay beneath it." />
   <title>The Live and Let Live System</title>
   <script src="ww1-radio.js" defer></script>
+  <script src="underground.js" defer></script>
+  <script src="game.js" defer></script>
   <style>
     :root {
       --mud: #3d3429;
@@ -21,310 +23,312 @@
       --trust: #4a7c59;
       --hq: #b8860b;
       --wire: #6b6b5a;
-      --sky: #6b7a6e;
       --flare: #d4a84b;
+      --dock: 2.35rem;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+    }
     body {
       font-family: "Segoe UI", "Georgia", serif;
       background:
-        radial-gradient(ellipse at 50% 0%, #4a5548 0%, transparent 50%),
-        linear-gradient(180deg, #2a3228 0%, #1a1814 40%, #0f0e0c 100%);
+        radial-gradient(ellipse at 50% 0%, #4a5548 0%, transparent 46%),
+        linear-gradient(180deg, #2a3228 0%, #1a1814 42%, #0f0e0c 100%);
       color: var(--paper);
-      min-height: 100vh;
-      line-height: 1.45;
+      line-height: 1.35;
     }
 
-    .shell {
-      max-width: 920px;
+    .app {
+      height: 100dvh;
+      height: 100svh;
+      max-width: 1180px;
       margin: 0 auto;
-      padding: 1.25rem 1rem 3rem;
+      padding:
+        max(0.35rem, env(safe-area-inset-top))
+        max(0.55rem, env(safe-area-inset-right))
+        max(0.3rem, env(safe-area-inset-bottom))
+        max(0.55rem, env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
     }
 
     header.banner {
-      text-align: center;
-      border-bottom: 2px solid var(--khaki-dark);
-      padding-bottom: 1rem;
-      margin-bottom: 1.25rem;
+      flex: 0 0 auto;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--khaki-dark);
+      padding-bottom: 0.28rem;
+      min-height: 1.7rem;
     }
-
     header.banner h1 {
-      font-size: clamp(1.4rem, 4vw, 2rem);
-      letter-spacing: 0.06em;
+      font-size: clamp(0.78rem, 2.6vw, 1.15rem);
+      letter-spacing: 0.08em;
       font-weight: 600;
       color: var(--khaki);
       text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-
     header.banner .sub {
       color: var(--khaki-dark);
-      font-size: 0.9rem;
+      font-size: 0.68rem;
       font-style: italic;
-      margin-top: 0.35rem;
+      white-space: nowrap;
     }
 
-    header.banner .theater {
-      margin-top: 0.6rem;
-      font-size: 0.8rem;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--wire);
+    .screen {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
     }
-
-    /* Screens */
-    .screen { display: none; }
-    .screen.active { display: block; animation: fadeIn 0.35s ease; }
-
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+      animation: fadeIn 0.28s ease;
+    }
     @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: none; }
+      from { opacity: 0; }
+      to { opacity: 1; }
     }
 
-    /* Title */
-    .title-card {
-      background: rgba(30, 28, 24, 0.85);
+    /* —— Title / mode choice —— */
+    #screen-title {
+      justify-content: space-between;
+      gap: 0.4rem;
+    }
+    .choice-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: rgba(18, 16, 12, 0.72);
       border: 1px solid var(--mud-light);
-      padding: 1.5rem;
-      margin-bottom: 1rem;
+      border-radius: 10px;
+      overflow: hidden;
     }
-
-    .title-card p {
-      margin-bottom: 0.85rem;
-      color: var(--paper);
-      opacity: 0.92;
+    .dusk-svg { width: 100%; height: 34%; min-height: 88px; display: block; background: linear-gradient(#1c2420, #121410); }
+    .choice-copy {
+      padding: 0.45rem 0.7rem 0.2rem;
+      font-size: clamp(0.78rem, 2.1vw, 0.92rem);
     }
-
-    .title-card .quote {
+    .choice-copy p { margin-bottom: 0.35rem; opacity: 0.92; }
+    .choice-copy .quote {
       border-left: 3px solid var(--flare);
-      padding-left: 0.9rem;
+      padding-left: 0.55rem;
       color: var(--khaki);
       font-style: italic;
-      margin: 1.2rem 0;
+      margin: 0.25rem 0 0.4rem;
     }
-
-    .btn-row {
+    .choice-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.45rem;
+      padding: 0.45rem 0.6rem 0.55rem;
+      margin-top: auto;
+    }
+    .choice-card {
+      text-align: left;
+      min-height: 4.4rem;
+      padding: 0.65rem 0.7rem;
+      border-radius: 12px;
       display: flex;
-      flex-wrap: wrap;
-      gap: 0.6rem;
-      margin-top: 1.25rem;
+      flex-direction: column;
+      gap: 0.2rem;
     }
+    .choice-card strong { font-size: 1rem; letter-spacing: 0.04em; }
+    .choice-card span { font-size: 0.72rem; color: var(--khaki-dark); line-height: 1.3; }
+    .choice-card.beginner { border-color: var(--trust); }
+    .choice-card.advanced { border-color: var(--flare); }
+    .choice-links { padding: 0 0.6rem 0.45rem; }
+    .choice-links button { min-height: 2.4rem; font-size: 0.8rem; }
 
+    .flare-rise { transform-origin: 200px 150px; opacity: 0; }
+    .choice-stage.beginner-go .flare-rise {
+      animation: flareUp 1.35s ease-out forwards;
+    }
+    .choice-stage.beginner-go .wash { animation: washIn 1.1s 0.2s ease forwards; }
+    .stand-man { transform-box: fill-box; transform-origin: center bottom; transform: scaleY(0.55); }
+    .choice-stage.advanced-go .stand-man { animation: standTo 0.7s ease-out forwards; }
+    .choice-stage.advanced-go .whistle { animation: whistle 0.9s ease-out; }
+    .choice-stage.advanced-go .clay-crack { animation: crackOpen 1.1s 0.15s ease forwards; }
+    .wash { opacity: 0; }
+    .clay-crack { opacity: 0; }
+    @keyframes flareUp {
+      0% { opacity: 0; transform: translateY(18px) scale(0.4); }
+      40% { opacity: 1; }
+      100% { opacity: 1; transform: translateY(-72px) scale(1); }
+    }
+    @keyframes washIn { to { opacity: 0.85; } }
+    @keyframes standTo { from { transform: scaleY(0.55); } to { transform: scaleY(1); } }
+    @keyframes whistle {
+      0% { opacity: 0.85; transform: scale(0.3); }
+      100% { opacity: 0; transform: scale(3.2); }
+    }
+    @keyframes crackOpen { to { opacity: 0.9; } }
+
+    /* —— Shared chrome —— */
     button, .btn {
       font-family: inherit;
       cursor: pointer;
       border: 1px solid var(--khaki-dark);
       background: linear-gradient(180deg, #4a4234, #2e2920);
       color: var(--paper);
-      padding: 0.65rem 1.1rem;
-      font-size: 0.95rem;
-      letter-spacing: 0.03em;
-      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      padding: 0.4rem 0.7rem;
+      font-size: 0.86rem;
+      letter-spacing: 0.02em;
+      border-radius: 10px;
+      min-height: 2.6rem;
+      touch-action: manipulation;
     }
-
-    button:hover:not(:disabled), .btn:hover {
-      background: linear-gradient(180deg, #5c5240, #3d362a);
-      border-color: var(--khaki);
-    }
-
+    button:hover:not(:disabled) { border-color: var(--khaki); background: linear-gradient(180deg, #5c5240, #3d362a); }
     button:active:not(:disabled) { transform: translateY(1px); }
-    button:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    button.primary { background: linear-gradient(180deg, #5a6b4a, #3a4732); border-color: var(--trust); }
+    button.danger { background: linear-gradient(180deg, #6b3a3a, #3d2222); border-color: var(--blood); }
+    button.ritual { background: linear-gradient(180deg, #4a5a6b, #2a3540); border-color: #6a8aaa; }
+    button.quiet { background: linear-gradient(180deg, #3d4a3d, #252e25); border-color: var(--trust); }
+    button.selected { outline: 2px solid var(--flare); outline-offset: 1px; }
 
-    button.primary {
-      background: linear-gradient(180deg, #5a6b4a, #3a4732);
-      border-color: var(--trust);
-    }
-
-    button.danger {
-      background: linear-gradient(180deg, #6b3a3a, #3d2222);
-      border-color: var(--blood);
-    }
-
-    button.ritual {
-      background: linear-gradient(180deg, #4a5a6b, #2a3540);
-      border-color: #6a8aaa;
-    }
-
-    button.quiet {
-      background: linear-gradient(180deg, #3d4a3d, #252e25);
-      border-color: var(--trust);
-    }
-
-    /* Stats bar */
     .stats {
+      flex: 0 0 auto;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 0.6rem;
-      margin-bottom: 1rem;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.28rem;
+      padding: 0.28rem 0 0.2rem;
     }
-
     .stat {
       background: rgba(20, 18, 14, 0.9);
       border: 1px solid var(--mud-light);
-      padding: 0.55rem 0.7rem;
+      padding: 0.18rem 0.32rem 0.22rem;
+      border-radius: 7px;
+      min-width: 0;
     }
-
     .stat .label {
-      font-size: 0.7rem;
+      font-size: 0.55rem;
       text-transform: uppercase;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.08em;
       color: var(--khaki-dark);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-
     .stat .value {
-      font-size: 1.25rem;
+      font-size: 0.86rem;
       font-weight: 600;
       color: var(--khaki);
-      margin-top: 0.15rem;
+      line-height: 1.15;
     }
-
-    .stat .bar {
-      height: 5px;
-      background: #1a1814;
-      margin-top: 0.4rem;
-      border: 1px solid var(--mud);
-      overflow: hidden;
-    }
-
-    .stat .bar > i {
-      display: block;
-      height: 100%;
-      transition: width 0.4s ease;
-    }
-
+    .stat .bar { height: 3px; background: #1a1814; margin-top: 0.18rem; overflow: hidden; }
+    .stat .bar > i { display: block; height: 100%; transition: width 0.35s ease; }
     .bar.trust > i { background: var(--trust); }
     .bar.hq > i { background: var(--hq); }
     .bar.morale > i { background: #6a8aaa; }
     .bar.men > i { background: var(--khaki); }
 
-    /* Trench map */
-    .trench-map {
-      position: relative;
-      height: 110px;
-      margin-bottom: 1rem;
-      border: 1px solid var(--mud-light);
-      background:
-        repeating-linear-gradient(
-          90deg,
-          transparent,
-          transparent 8px,
-          rgba(0,0,0,0.08) 8px,
-          rgba(0,0,0,0.08) 9px
-        ),
-        linear-gradient(180deg, #3a4238 0%, #2a2520 35%, #4a4030 50%, #2a2520 65%, #3a4238 100%);
-      overflow: hidden;
-    }
-
-    .trench-map .no-mans {
-      position: absolute;
-      left: 0; right: 0;
-      top: 38%;
-      height: 24%;
-      background:
-        repeating-linear-gradient(
-          -12deg,
-          transparent,
-          transparent 4px,
-          rgba(100, 90, 70, 0.15) 4px,
-          rgba(100, 90, 70, 0.15) 5px
-        );
-      border-top: 1px dashed var(--wire);
-      border-bottom: 1px dashed var(--wire);
+    .chips {
+      flex: 0 0 auto;
       display: flex;
+      flex-wrap: wrap;
+      gap: 0.28rem;
+      min-height: 1.35rem;
       align-items: center;
-      justify-content: center;
-      font-size: 0.65rem;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      color: rgba(200, 190, 160, 0.45);
     }
-
-    .trench-map .line {
-      position: absolute;
-      left: 8%;
-      right: 8%;
-      height: 14px;
+    .chip {
+      font-size: 0.62rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
       border: 1px solid var(--mud-light);
+      background: rgba(14,12,10,0.85);
+      padding: 0.12rem 0.38rem;
+      border-radius: 999px;
+      color: var(--khaki);
     }
+    .chip.warn { border-color: var(--flare); color: var(--flare); }
+    .chip.bad { border-color: var(--blood); color: #d08080; }
+    .chip.good { border-color: var(--trust); color: #8fbf9a; }
 
-    .trench-map .ours {
-      bottom: 12%;
-      background: rgba(74, 124, 89, 0.25);
-    }
-
-    .trench-map .theirs {
-      top: 12%;
-      background: rgba(139, 46, 46, 0.2);
-    }
-
-    .trench-map .label-side {
-      position: absolute;
-      font-size: 0.65rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--khaki-dark);
-    }
-
-    .trench-map .label-side.top { top: 4px; left: 10px; color: #a06060; }
-    .trench-map .label-side.bot { bottom: 4px; left: 10px; color: var(--trust); }
-
-    .trench-map .signal {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      font-size: 0.75rem;
-      color: var(--flare);
-      opacity: 0;
-      transition: opacity 0.3s;
-      pointer-events: none;
-      white-space: nowrap;
-    }
-
-    .trench-map .signal.show { opacity: 1; }
-
-    /* Day panel */
     .day-head {
+      flex: 0 0 auto;
       display: flex;
       justify-content: space-between;
       align-items: baseline;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-bottom: 0.75rem;
+      gap: 0.4rem;
     }
+    .day-head h2 { font-size: 0.92rem; color: var(--khaki); font-weight: 600; }
+    .day-head .date { color: var(--khaki-dark); font-size: 0.72rem; }
 
-    .day-head h2 {
-      font-size: 1.15rem;
-      color: var(--khaki);
-      font-weight: 600;
+    /* —— Game body —— */
+    #screen-game { gap: 0.28rem; }
+    .play-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto;
+      gap: 0.35rem;
     }
-
-    .day-head .date {
-      color: var(--khaki-dark);
-      font-size: 0.9rem;
+    .theater {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.28rem;
+      position: relative;
     }
+    .trench-map {
+      position: relative;
+      flex: 0 0 58px;
+      border: 1px solid var(--mud-light);
+      border-radius: 8px;
+      background:
+        repeating-linear-gradient(90deg, transparent, transparent 8px, rgba(0,0,0,0.08) 8px, rgba(0,0,0,0.08) 9px),
+        linear-gradient(180deg, #3a4238 0%, #2a2520 35%, #4a4030 50%, #2a2520 65%, #3a4238 100%);
+      overflow: hidden;
+    }
+    .trench-map .no-mans {
+      position: absolute; left: 0; right: 0; top: 38%; height: 24%;
+      border-top: 1px dashed var(--wire); border-bottom: 1px dashed var(--wire);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.58rem; letter-spacing: 0.16em; text-transform: uppercase;
+      color: rgba(200, 190, 160, 0.42);
+    }
+    .trench-map .line { position: absolute; left: 8%; right: 8%; height: 10px; border: 1px solid var(--mud-light); }
+    .trench-map .ours { bottom: 10%; background: rgba(74, 124, 89, 0.25); }
+    .trench-map .theirs { top: 10%; background: rgba(139, 46, 46, 0.2); }
+    .trench-map .label-side {
+      position: absolute; font-size: 0.58rem; letter-spacing: 0.06em; text-transform: uppercase;
+    }
+    .trench-map .label-side.top { top: 2px; left: 8px; color: #a06060; }
+    .trench-map .label-side.bot { bottom: 2px; left: 8px; color: var(--trust); }
+    .trench-map .signal {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      font-size: 0.7rem; color: var(--flare); opacity: 0; transition: opacity 0.3s;
+      pointer-events: none; white-space: nowrap;
+    }
+    .trench-map .signal.show { opacity: 1; }
 
     .log {
+      flex: 1;
+      min-height: 0;
       background: rgba(14, 12, 10, 0.92);
       border: 1px solid var(--mud-light);
-      padding: 0.85rem 1rem;
-      min-height: 120px;
-      max-height: 200px;
+      border-radius: 8px;
+      padding: 0.4rem 0.55rem;
       overflow-y: auto;
-      margin-bottom: 1rem;
-      font-size: 0.92rem;
+      font-size: 0.78rem;
+      -webkit-overflow-scrolling: touch;
     }
-
-    .log p {
-      margin-bottom: 0.45rem;
-      border-bottom: 1px solid rgba(92, 79, 61, 0.25);
-      padding-bottom: 0.4rem;
-    }
-
+    .log p { margin-bottom: 0.28rem; padding-bottom: 0.22rem; border-bottom: 1px solid rgba(92, 79, 61, 0.22); }
     .log p:last-child { border-bottom: none; margin-bottom: 0; }
     .log .good { color: #8fbf9a; }
     .log .bad { color: #d08080; }
@@ -332,1426 +336,372 @@
     .log .sys { color: var(--khaki-dark); font-style: italic; }
     .log .event { color: #a8c4d4; }
 
-    .actions h3 {
-      font-size: 0.75rem;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
+    .mine-wrap {
+      display: none;
+      flex: 1.15;
+      min-height: 0;
+      flex-direction: column;
+      border: 1px solid var(--mud-light);
+      border-radius: 8px;
+      background: #16120e;
+      overflow: hidden;
+    }
+    .app.advanced .mine-wrap { display: flex; }
+    .app.advanced .log { flex: 0.7; }
+    .mine-tools {
+      display: flex;
+      gap: 0.22rem;
+      padding: 0.22rem;
+      flex-wrap: wrap;
+    }
+    .mine-tools button {
+      flex: 1;
+      min-width: 4.4rem;
+      min-height: 2.15rem;
+      font-size: 0.68rem;
+      padding: 0.2rem 0.28rem;
+    }
+    #mine-canvas {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    .mine-hint {
+      font-size: 0.62rem;
       color: var(--khaki-dark);
-      margin-bottom: 0.55rem;
+      padding: 0 0.4rem 0.22rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
+    .actions { flex: 0 0 auto; }
+    .actions h3 {
+      font-size: 0.62rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--khaki-dark);
+      margin-bottom: 0.22rem;
+    }
     .action-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-      gap: 0.55rem;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.28rem;
     }
-
     .action-grid button {
       text-align: left;
-      padding: 0.7rem 0.85rem;
+      padding: 0.32rem 0.48rem;
+      min-height: 2.55rem;
       display: flex;
       flex-direction: column;
-      gap: 0.25rem;
-      min-height: 72px;
+      gap: 0.05rem;
     }
+    .action-grid button .name { font-weight: 600; font-size: 0.8rem; }
+    .action-grid button .hint { font-size: 0.62rem; color: var(--khaki-dark); line-height: 1.2; }
 
-    .action-grid button .name {
-      font-weight: 600;
-      font-size: 0.95rem;
+    .dock {
+      flex: 0 0 var(--dock);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      min-height: var(--dock);
     }
-
-    .action-grid button .hint {
-      font-size: 0.75rem;
-      color: var(--khaki-dark);
-      line-height: 1.3;
+    .sgt-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      min-height: 2.15rem;
+      padding: 0.15rem 0.5rem 0.15rem 0.2rem;
     }
+    .sgt-btn svg { width: 28px; height: 28px; flex-shrink: 0; }
+    .sgt-btn span { font-size: 0.72rem; color: var(--khaki); }
+    .dock .spacer { flex: 1; }
 
-    .event-banner {
+    /* Overlays stay inside the viewport */
+    .overlay {
       display: none;
-      background: rgba(40, 50, 55, 0.95);
-      border: 1px solid #6a8aaa;
-      padding: 0.75rem 1rem;
-      margin-bottom: 1rem;
-      color: #c8dce8;
-      font-size: 0.9rem;
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(8, 7, 6, 0.72);
+      align-items: center;
+      justify-content: center;
+      padding: max(0.6rem, env(safe-area-inset-top)) 0.7rem max(0.6rem, env(safe-area-inset-bottom));
     }
-
-    .event-banner.show { display: block; }
-
-    /* Pathé-style day-result newsreel */
-    .newsreel {
-      display: none;
-      margin-bottom: 1rem;
-      background: #0a0908;
-      border: 1px solid var(--mud-light);
-      border-radius: 10px;
+    .overlay.show { display: flex; }
+    .overlay-card {
+      width: min(520px, 100%);
+      max-height: calc(100dvh - 1.4rem);
       overflow: hidden;
-      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: #120f0c;
+      border: 1px solid var(--mud-light);
+      border-radius: 12px;
     }
-    .newsreel.show { display: block; animation: fadeIn 0.35s ease; }
     .newsreel-frame {
       position: relative;
       background: #000;
       aspect-ratio: 2 / 3;
-      max-height: min(48vh, 420px);
+      max-height: min(42dvh, 320px);
       margin: 0 auto;
+      width: 100%;
       overflow: hidden;
     }
     .newsreel-frame video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
+      width: 100%; height: 100%; object-fit: cover; display: block;
       filter: contrast(1.05) grayscale(1);
     }
     .newsreel-frame::after {
       content: "";
       pointer-events: none;
-      position: absolute;
-      inset: 0;
+      position: absolute; inset: 0;
       box-shadow: inset 0 0 40px rgba(0,0,0,0.55);
-      background:
-        repeating-linear-gradient(
-          90deg,
-          transparent,
-          transparent 2px,
-          rgba(255,255,255,0.015) 2px,
-          rgba(255,255,255,0.015) 3px
-        );
-      mix-blend-mode: soft-light;
+      background: repeating-linear-gradient(90deg, transparent, transparent 2px, rgba(255,255,255,0.015) 2px, rgba(255,255,255,0.015) 3px);
     }
-    .newsreel-caption {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 0.5rem;
-      padding: 0.55rem 0.75rem 0.65rem;
+    .newsreel-caption, .overlay-body {
+      padding: 0.45rem 0.7rem 0.55rem;
       border-top: 1px solid var(--mud);
-      background: linear-gradient(180deg, #1a1612, #120f0c);
-      font-size: 0.82rem;
     }
     .newsreel-tag {
-      font-size: 0.65rem;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--flare);
-      flex-shrink: 0;
+      font-size: 0.6rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--flare);
     }
-    .newsreel-label {
-      color: var(--khaki);
-      font-style: italic;
-      text-align: right;
+    .newsreel-label { color: var(--khaki); font-style: italic; font-size: 0.82rem; }
+    .overlay-body { font-size: 0.84rem; overflow-y: auto; min-height: 0; }
+    .overlay-body p { margin-bottom: 0.4rem; }
+    .pip {
+      display: none;
+      position: absolute;
+      right: 6px; bottom: 6px;
+      width: 64px; height: 86px;
+      border: 1px solid var(--khaki-dark);
+      border-radius: 6px;
+      overflow: hidden;
+      z-index: 3;
+      background: #000;
     }
-    .ending .newsreel {
-      display: block;
-      margin: 1rem 0 1.25rem;
-    }
-    .ending .newsreel-frame {
-      max-height: min(42vh, 360px);
-    }
+    .pip.show { display: block; }
+    .pip video { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1); }
 
-    /* End screen */
     .ending {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
       background: rgba(20, 18, 14, 0.95);
       border: 1px solid var(--mud-light);
-      padding: 1.5rem;
-    }
-
-    .ending h2 {
-      color: var(--khaki);
-      margin-bottom: 0.5rem;
-      font-size: 1.4rem;
-    }
-
-    .ending .epitaph {
-      color: var(--flare);
-      font-style: italic;
-      margin-bottom: 1rem;
-      font-size: 1.05rem;
-    }
-
-    .ending p { margin-bottom: 0.75rem; }
-
-    .ending .scoreboard {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.5rem;
-      margin: 1.25rem 0;
-      font-size: 0.9rem;
-    }
-
-    .ending .scoreboard div {
-      background: rgba(0,0,0,0.35);
-      padding: 0.5rem 0.7rem;
-      border: 1px solid var(--mud);
-    }
-
-    .ending .scoreboard span {
-      display: block;
-      font-size: 0.7rem;
-      color: var(--khaki-dark);
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-    }
-
-    footer.note {
-      margin-top: 2rem;
-      padding-top: 1rem;
-      border-top: 1px solid var(--mud);
-      font-size: 0.75rem;
-      color: var(--wire);
-      text-align: center;
-    }
-
-    .help-box {
-      background: rgba(20, 18, 14, 0.9);
-      border: 1px solid var(--mud-light);
-      padding: 1.25rem;
-      margin-top: 1rem;
-      font-size: 0.9rem;
-    }
-
-    .help-box h3 {
-      color: var(--khaki);
-      margin-bottom: 0.6rem;
-      font-size: 1rem;
-    }
-
-    .help-box ul {
-      margin-left: 1.2rem;
-      margin-bottom: 0.8rem;
-    }
-
-    .help-box li { margin-bottom: 0.35rem; }
-
-    /* Mobile-first base */
-    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-    body {
-      padding-bottom: max(6.5rem, calc(env(safe-area-inset-bottom) + 5.5rem));
-      overscroll-behavior-y: none;
-    }
-    .shell {
-      max-width: 42rem;
-      padding: max(0.75rem, env(safe-area-inset-top)) 0.85rem 1.5rem;
-    }
-    header.banner h1 { font-size: clamp(1.25rem, 5.2vw, 2rem); }
-    .stats {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: linear-gradient(180deg, rgba(15,14,12,0.97), rgba(15,14,12,0.92));
-      padding: 0.35rem 0 0.5rem;
-      margin-left: -0.15rem;
-      margin-right: -0.15rem;
-    }
-    .stat .value { font-size: 1.1rem; }
-    .trench-map { height: 96px; border-radius: 10px; }
-    .log {
-      min-height: 100px;
-      max-height: 38vh;
-      border-radius: 10px;
-      -webkit-overflow-scrolling: touch;
-    }
-    .action-grid {
-      grid-template-columns: 1fr;
-      gap: 0.5rem;
-    }
-    .action-grid button {
-      min-height: 4.5rem;
       border-radius: 12px;
-      padding: 0.85rem 1rem;
-      touch-action: manipulation;
+      padding: 0.7rem 0.85rem;
     }
-    .action-grid button .name { font-size: 1rem; }
-    .action-grid button .hint { font-size: 0.8rem; }
-    button, .btn {
-      min-height: 2.75rem;
-      border-radius: 10px;
-      touch-action: manipulation;
+    .ending h2 { color: var(--khaki); font-size: 1.15rem; margin-bottom: 0.25rem; }
+    .ending .epitaph { color: var(--flare); font-style: italic; margin-bottom: 0.5rem; font-size: 0.92rem; }
+    .ending p { margin-bottom: 0.45rem; font-size: 0.84rem; }
+    .ending .scoreboard {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem;
+      margin: 0.55rem 0; font-size: 0.8rem;
     }
-    .btn-row { flex-direction: column; }
-    .btn-row button { width: 100%; }
-    .title-card, .ending, .help-box { border-radius: 12px; }
-    .ending .scoreboard { grid-template-columns: 1fr 1fr; }
+    .ending .scoreboard div { background: rgba(0,0,0,0.35); padding: 0.35rem 0.5rem; border: 1px solid var(--mud); }
+    .ending .scoreboard span {
+      display: block; font-size: 0.62rem; color: var(--khaki-dark);
+      text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .ending .newsreel-frame { max-height: min(28dvh, 220px); }
 
-    @media (min-width: 540px) {
-      .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      .action-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .btn-row { flex-direction: row; }
-      .btn-row button { width: auto; }
-    }
-    @media (min-width: 820px) {
-      .shell { max-width: 920px; }
-      .stats { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); position: static; background: transparent; }
-      .action-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
-    }
+    .help-box { font-size: 0.82rem; }
+    .help-box h3 { color: var(--khaki); margin-bottom: 0.4rem; }
+    .help-box ul { margin: 0 0 0.5rem 1.1rem; }
+    .help-box li { margin-bottom: 0.28rem; }
 
-    /* Field radio: keep above home indicator on phones */
+    /* Field radio: compact, does not force page scroll */
     .ww1-radio {
-      bottom: max(10px, env(safe-area-inset-bottom)) !important;
-      right: max(10px, env(safe-area-inset-right)) !important;
-      left: max(10px, env(safe-area-inset-left));
+      bottom: max(6px, env(safe-area-inset-bottom)) !important;
+      right: max(8px, env(safe-area-inset-right)) !important;
+      left: auto !important;
       width: auto !important;
-      max-width: min(340px, calc(100vw - 20px));
-      margin-left: auto;
+      max-width: min(240px, calc(100vw - 7.5rem)) !important;
+      z-index: 30;
+    }
+    .ww1-radio.minimized { max-width: min(188px, calc(100vw - 7.5rem)) !important; }
+
+    @media (max-height: 700px) {
+      .dusk-svg { height: 22%; min-height: 56px; }
+      .choice-copy p:first-of-type { display: none; }
+      .choice-card { min-height: 3.4rem; padding: 0.45rem 0.55rem; }
+      .action-grid button .hint { display: none; }
+      .action-grid button { min-height: 2.35rem; }
+    }
+
+    @media (min-width: 820px) {
+      .app { padding: 0.55rem 0.9rem 0.4rem; }
+      header.banner h1 { font-size: 1.2rem; }
+      .dusk-svg { height: 42%; min-height: 140px; }
+      .play-grid {
+        grid-template-rows: 1fr;
+        grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.85fr);
+      }
+      .trench-map { flex-basis: 72px; }
+      .action-grid { grid-template-columns: 1fr 1fr; }
+      .action-grid button { min-height: 3rem; }
+      .newsreel-frame { max-height: min(48dvh, 380px); aspect-ratio: 16 / 10; }
+      .app.advanced .mine-wrap { min-height: 220px; }
     }
   </style>
 </head>
 <body>
-  <div class="shell">
+  <div class="app" id="app">
     <header class="banner">
       <h1>The Live and Let Live System</h1>
-      <div class="sub">A quiet-sector infantry simulation of the Western Front</div>
-      <div class="theater">Flanders · 1915–1916</div>
+      <div class="sub" id="banner-sub">Flanders · 1915–1916</div>
     </header>
 
-    <!-- TITLE -->
     <section id="screen-title" class="screen active">
-      <div class="title-card">
-        <p>
-          You command a British company opposite a German company in a <strong>quiet sector</strong>
-          of the line. High Command wants aggression. Your men want to live until relief.
-        </p>
-        <p>
-          Across no man's land, the enemy face the same dilemma. Over days and weeks,
-          an informal order can emerge — not peace, but <em>live and let live</em>:
-          ritualised fire, quiet mealtimes, unspoken rules. Break them, and the war returns.
-        </p>
-        <div class="quote">
-          “We hate the war more than we hate each other.”
+      <div class="choice-stage" id="choice-stage">
+        <svg class="dusk-svg" viewBox="0 0 400 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#1a2420"/>
+              <stop offset="1" stop-color="#0e0d0b"/>
+            </linearGradient>
+          </defs>
+          <rect width="400" height="140" fill="url(#dusk)"/>
+          <circle cx="310" cy="28" r="11" fill="#c9c2a0" opacity="0.35"/>
+          <path d="M0 92 L40 86 L70 94 L120 80 L180 90 L240 78 L300 88 L360 82 L400 90 L400 140 L0 140 Z" fill="#1c1914"/>
+          <path d="M0 98 L400 98" stroke="#6b6b5a" stroke-dasharray="3 5" opacity="0.45"/>
+          <g class="stand-man" fill="#0a0908">
+            <rect x="86" y="78" width="5" height="16"/>
+            <rect x="118" y="80" width="5" height="14"/>
+            <rect x="148" y="79" width="5" height="15"/>
+          </g>
+          <path class="wash" d="M200 86 l10 -12 l4 12" fill="#c4b896"/>
+          <circle class="flare-rise" cx="200" cy="88" r="3" fill="#d4a84b"/>
+          <circle class="whistle" cx="70" cy="70" r="12" fill="none" stroke="#e8dfc8" stroke-width="1" opacity="0" style="transform-origin:70px 70px"/>
+          <path class="clay-crack" d="M40 118 C90 108, 140 128, 200 116 S300 108, 360 122" fill="none" stroke="#5c4f3d" stroke-width="2"/>
+        </svg>
+        <div class="choice-copy">
+          <p>You command a British company opposite a German company in a <strong>quiet sector</strong>. High Command wants aggression. Your men want to live until relief.</p>
+          <div class="quote">“We hate the war more than we hate each other.”</div>
+          <p style="font-size:0.78rem;color:var(--khaki-dark)">Thirty days. Trust across the wire. HQ suspicion if the line goes too still. Choose how you take the trench.</p>
         </div>
-        <p style="font-size:0.9rem;color:var(--khaki-dark)">
-          Survive <strong>30 days</strong> until your battalion is relieved.
-          Keep enough men standing. Manage <strong>Trust</strong> across the wire —
-          and <strong>HQ Suspicion</strong>, which rises when the line goes too quiet.
-        </p>
-        <div class="btn-row">
-          <button class="primary" id="btn-start">Take Command</button>
-          <button id="btn-help">How It Works</button>
+        <div class="choice-row">
+          <button type="button" class="choice-card beginner primary" id="btn-beginner">
+            <strong>Beginner</strong>
+            <span>The line only. Ritual fire, quiet days, the system as it was.</span>
+          </button>
+          <button type="button" class="choice-card advanced" id="btn-advanced">
+            <strong>Advanced</strong>
+            <span>The line, and the galleries under no man's land.</span>
+          </button>
         </div>
-      </div>
-      <div id="help-panel" class="help-box" style="display:none">
-        <h3>Orders of the Day</h3>
-        <ul>
-          <li><strong>Trust</strong> grows when both sides show restraint (quiet days, ritual fire, signals). It collapses under raids and sniping.</li>
-          <li><strong>HQ Suspicion</strong> rises if you look passive. Too high, and you are relieved for lack of fighting spirit — or worse.</li>
-          <li><strong>Ritual fire</strong> is the heart of the system: predictable shooting at empty ground. It satisfies the ledger without killing much.</li>
-          <li><strong>The enemy remembers.</strong> They mirror your posture over time. Betray a truce and they will not forget.</li>
-          <li>Random events — inspections, artillery from Corps, green replacements — can smash a fragile understanding overnight.</li>
-        </ul>
-        <p>Inspired by the historical “live and let live” system documented on quiet fronts of the First World War (Ashworth et al.).</p>
-        <button id="btn-help-close" style="margin-top:0.5rem">Close</button>
+        <div class="choice-links">
+          <button type="button" id="btn-help">How it works</button>
+        </div>
       </div>
     </section>
 
-    <!-- GAME -->
     <section id="screen-game" class="screen">
       <div class="stats" id="stats"></div>
-
-      <div class="trench-map" id="trench-map" aria-hidden="true">
-        <span class="label-side top">German line</span>
-        <div class="line theirs"></div>
-        <div class="no-mans">No Man's Land</div>
-        <div class="line ours"></div>
-        <span class="label-side bot">Your line</span>
-        <div class="signal" id="map-signal"></div>
-      </div>
-
-      <div class="event-banner" id="event-banner"></div>
-
+      <div class="chips" id="chips"></div>
       <div class="day-head">
         <h2 id="day-title">Day 1</h2>
         <div class="date" id="day-date">—</div>
       </div>
-
-      <div class="newsreel" id="newsreel" aria-live="polite">
-        <div class="newsreel-frame">
-          <video id="newsreel-video" playsinline muted loop preload="metadata"></video>
+      <div class="play-grid">
+        <div class="theater" id="theater">
+          <div class="trench-map" id="trench-map" aria-hidden="true">
+            <span class="label-side top">German line</span>
+            <div class="line theirs"></div>
+            <div class="no-mans">No Man's Land</div>
+            <div class="line ours"></div>
+            <span class="label-side bot">Your line</span>
+            <div class="signal" id="map-signal"></div>
+          </div>
+          <div class="mine-wrap" id="mine-wrap">
+            <div class="mine-tools" id="mine-tools"></div>
+            <canvas id="mine-canvas" aria-label="Underground galleries under no man's land"></canvas>
+            <div class="mine-hint" id="mine-hint">Choose a posture, then work the clay.</div>
+          </div>
+          <div class="log" id="log" aria-live="polite"></div>
+          <div class="pip" id="pip">
+            <video id="pip-video" playsinline muted loop preload="metadata"></video>
+          </div>
         </div>
-        <div class="newsreel-caption">
-          <span class="newsreel-tag">Sector film · 1915</span>
-          <span class="newsreel-label" id="newsreel-label">—</span>
+        <div class="actions">
+          <h3 id="actions-label">Choose today's posture</h3>
+          <div class="action-grid" id="actions"></div>
         </div>
       </div>
-
-      <div class="log" id="log" aria-live="polite"></div>
-
-      <div class="actions">
-        <h3>Choose today's posture</h3>
-        <div class="action-grid" id="actions"></div>
+      <div class="dock">
+        <button type="button" class="sgt-btn" id="btn-sergeant" title="Ask the sergeant">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <circle cx="16" cy="16" r="15" fill="#2a2520" stroke="#8a7d5c"/>
+            <ellipse cx="16" cy="14" rx="6" ry="7" fill="#c4b896"/>
+            <rect x="10" y="8" width="12" height="4" fill="#3d3429"/>
+            <rect x="9" y="21" width="14" height="8" fill="#4a4234"/>
+            <path d="M12 18 h8" stroke="#5c4f3d" stroke-width="1.4"/>
+          </svg>
+          <span>Sergeant</span>
+        </button>
+        <div class="spacer"></div>
       </div>
     </section>
 
-    <!-- END -->
     <section id="screen-end" class="screen">
       <div class="ending" id="ending"></div>
-      <div class="btn-row" style="margin-top:1rem">
-        <button class="primary" id="btn-again">Return to the Line</button>
+      <div style="flex:0 0 auto;padding-top:0.4rem">
+        <button class="primary" id="btn-again" style="width:100%">Return to the line</button>
       </div>
     </section>
-
-    <footer class="note">
-      The Live and Let Live System · single-player browser game · no install required
-    </footer>
   </div>
 
-  <script>
-(function () {
-  "use strict";
-
-  const DAYS_GOAL = 30;
-  const START_MEN = 118;
-  const ENEMY_START = 120;
-
-  const ACTIONS = {
-    aggressive: {
-      id: "aggressive",
-      name: "Aggressive Fire",
-      hint: "Searching fire all day. HQ loves it. Trust dies.",
-      cls: "danger",
-    },
-    harass: {
-      id: "harass",
-      name: "Harassing Fire",
-      hint: "Irregular sniping and bursts. Keeps pressure on.",
-      cls: "",
-    },
-    ritual: {
-      id: "ritual",
-      name: "Ritual Fire",
-      hint: "Same hours, same empty spots. Looks busy. Kills little.",
-      cls: "ritual",
-    },
-    quiet: {
-      id: "quiet",
-      name: "Quiet Day",
-      hint: "Hold fire unless fired upon. Builds trust. Angers HQ.",
-      cls: "quiet",
-    },
-    sniper: {
-      id: "sniper",
-      name: "Sniper Hunt",
-      hint: "Hunt their sentries. Risky. Often answered in kind.",
-      cls: "danger",
-    },
-    raid: {
-      id: "raid",
-      name: "Trench Raid",
-      hint: "Night raid for prisoners &amp; glory. Blood on both sides.",
-      cls: "danger",
-    },
-    signal: {
-      id: "signal",
-      name: "Covert Signal",
-      hint: "Wave, shout, leave tins. Builds understanding. HQ risk.",
-      cls: "quiet",
-    },
-  };
-
-  const ENEMY_LABELS = {
-    aggressive: "They answered with heavy fire all along the parapet.",
-    harass: "They kept up irregular harassing fire.",
-    ritual: "They fired on schedule — same gaps, same hours.",
-    quiet: "Their line was quiet. Smoke rose from cooking fires.",
-    sniper: "Their snipers were out.",
-    raid: "They raided us in the dark.",
-    signal: "Someone across the wire raised a hand — or left a message on the wire.",
-  };
-
-  // --- State ---
-  let S = null;
-
-  function newGame() {
-    S = {
-      day: 1,
-      men: START_MEN,
-      enemyMen: ENEMY_START,
-      trust: 18,
-      hq: 12,
-      morale: 62,
-      casualties: 0,
-      enemyCasualties: 0,
-      quietStreak: 0,
-      betrayalMemory: 0,
-      ritualDays: 0,
-      signals: 0,
-      lastPlayer: null,
-      lastEnemy: null,
-      truceBroken: false,
-      systemLevel: 0, // 0 none, 1 fragile, 2 established, 3 deep
-      startDate: new Date(1915, 11, 1), // 1 Dec 1915 (Christmas can fall in-run)
-      log: [],
-      eventText: null,
-      eventId: null,
-      dayMeta: null,
-      gameOver: false,
-      ending: null,
-      inspectionTomorrow: false,
-      greenReplacements: false,
-    };
-  }
-
-  // --- Sector newsreels (Pathé-style day results) ---
-  const NEWSREEL_BASE = "assets/video/newsreels/";
-  let newsreelCatalog = null;
-  let newsreelReady = false;
-
-  async function loadNewsreelCatalog() {
-    if (newsreelCatalog) return newsreelCatalog;
-    try {
-      const res = await fetch(NEWSREEL_BASE + "catalog.json");
-      if (!res.ok) throw new Error("catalog " + res.status);
-      newsreelCatalog = await res.json();
-      newsreelReady = true;
-    } catch (err) {
-      console.warn("Newsreel catalog unavailable", err);
-      newsreelCatalog = { clips: [] };
-    }
-    return newsreelCatalog;
-  }
-
-  function pickNewsreel(ctx) {
-    if (!newsreelCatalog || !newsreelCatalog.clips) return null;
-    const quietEnemy = ["quiet", "ritual", "signal"].includes(ctx.enemy);
-    let best = null;
-    let bestPri = -1;
-
-    for (const clip of newsreelCatalog.clips) {
-      const m = clip.match || {};
-      let ok = false;
-
-      if (m.ending && ctx.ending && m.ending.includes(ctx.ending)) ok = true;
-      if (m.eventId && ctx.eventId && m.eventId === ctx.eventId) ok = true;
-      if (m.flag && ctx.flags && ctx.flags[m.flag]) ok = true;
-      if (m.both && m.both.includes(ctx.player) && m.both.includes(ctx.enemy)) ok = true;
-      if (m.player && m.player.includes(ctx.player) && !m.both && !m.enemyQuiet) ok = true;
-      if (m.enemy && m.enemy.includes(ctx.enemy)) ok = true;
-      if (m.enemyQuiet && m.player && m.player.includes(ctx.player) && quietEnemy) ok = true;
-      if (m.atmosphere && !ctx.ending && !ctx.eventId) {
-        // low-priority filler only if nothing stronger later; allow as candidate
-        ok = true;
-      }
-
-      if (!ok) continue;
-      const pri = m.priority || 0;
-      if (pri > bestPri) {
-        bestPri = pri;
-        best = clip;
-      }
-    }
-    return best;
-  }
-
-  function playNewsreel(clip, mountInEnding) {
-    const host = mountInEnding ? null : $("newsreel");
-    const video = $("newsreel-video");
-    const label = $("newsreel-label");
-    if (!clip || !video) {
-      if (host) host.classList.remove("show");
-      return;
-    }
-
-    if (host) {
-      host.classList.add("show");
-      label.textContent = clip.label || clip.id;
-      video.src = NEWSREEL_BASE + clip.file;
-      video.currentTime = 0;
-      const p = video.play();
-      if (p && p.catch) p.catch(() => {});
-    }
-  }
-
-  function stopNewsreel() {
-    const video = $("newsreel-video");
-    const host = $("newsreel");
-    if (video) {
-      video.pause();
-      video.removeAttribute("src");
-      video.load();
-    }
-    if (host) host.classList.remove("show");
-  }
-
-  function buildDayContext(playerAction, enemyAction, ourLoss, theirLoss, extraFlags) {
-    const flags = Object.assign({}, extraFlags || {});
-    if (ourLoss === 0 && theirLoss === 0) flags.no_casualties = true;
-    if (S.trust >= 70 && S.systemLevel >= 2) flags.high_trust = true;
-    if (S.systemLevel === 0 && (playerAction === "aggressive" || enemyAction === "aggressive" || playerAction === "raid" || enemyAction === "raid")) {
-      flags.hostility = true;
-    }
-    if (S.truceBroken || S.betrayalMemory >= 2) flags.betrayal = true;
-    return {
-      player: playerAction,
-      enemy: enemyAction,
-      eventId: S.eventId,
-      flags,
-      ending: null,
-    };
-  }
-
-  function clamp(n, a, b) {
-    return Math.max(a, Math.min(b, n));
-  }
-
-  function rand(a, b) {
-    return a + Math.floor(Math.random() * (b - a + 1));
-  }
-
-  function chance(p) {
-    return Math.random() < p;
-  }
-
-  function dateStr(day) {
-    const d = new Date(S.startDate);
-    d.setDate(d.getDate() + day - 1);
-    return d.toLocaleDateString("en-GB", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
-  }
-
-  function systemName() {
-    if (S.systemLevel >= 3) return "Deep live-and-let-live";
-    if (S.systemLevel >= 2) return "Established understanding";
-    if (S.systemLevel >= 1) return "Fragile understanding";
-    return "Open hostility";
-  }
-
-  function updateSystemLevel() {
-    if (S.trust >= 75 && S.ritualDays >= 6 && S.quietStreak >= 2) S.systemLevel = 3;
-    else if (S.trust >= 55 && S.ritualDays >= 3) S.systemLevel = 2;
-    else if (S.trust >= 35) S.systemLevel = 1;
-    else S.systemLevel = 0;
-  }
-
-  // --- Enemy AI ---
-  function chooseEnemyAction(playerAction) {
-    // Base weights by trust and memory
-    const w = {
-      aggressive: 12,
-      harass: 22,
-      ritual: 18,
-      quiet: 14,
-      sniper: 12,
-      raid: 6,
-      signal: 4,
-    };
-
-    // Reciprocity
-    if (playerAction === "quiet" || playerAction === "ritual") {
-      w.quiet += 18 + S.trust * 0.25;
-      w.ritual += 20 + S.trust * 0.2;
-      w.aggressive -= 8;
-      w.raid -= 4;
-    }
-    if (playerAction === "aggressive" || playerAction === "raid") {
-      w.aggressive += 25;
-      w.harass += 12;
-      w.raid += 10;
-      w.quiet -= 15;
-      w.ritual -= 10;
-      w.signal = 0;
-    }
-    if (playerAction === "sniper") {
-      w.sniper += 30;
-      w.harass += 10;
-      w.quiet -= 10;
-    }
-    if (playerAction === "signal" && S.trust > 25) {
-      w.signal += 20;
-      w.quiet += 15;
-      w.ritual += 10;
-    }
-
-    // Trust modifiers
-    w.quiet += S.trust * 0.2;
-    w.ritual += S.trust * 0.25;
-    w.aggressive += (100 - S.trust) * 0.12;
-    w.raid += (100 - S.trust) * 0.05;
-
-    // Betrayal memory — they stay hard for a while
-    if (S.betrayalMemory > 0) {
-      w.aggressive += 15 * S.betrayalMemory;
-      w.raid += 8 * S.betrayalMemory;
-      w.quiet = Math.max(0, w.quiet - 20);
-      w.ritual = Math.max(0, w.ritual - 12);
-      w.signal = 0;
-    }
-
-    // Green replacements don't know the system
-    if (S.greenReplacements) {
-      w.aggressive += 20;
-      w.harass += 15;
-      w.quiet = Math.max(2, w.quiet - 25);
-      w.ritual = Math.max(2, w.ritual - 20);
-    }
-
-    // Established system: prefer ritual/quiet
-    if (S.systemLevel >= 2) {
-      w.ritual += 25;
-      w.quiet += 15;
-      w.raid = Math.max(0, w.raid - 8);
-    }
-
-    // Rare raid if HQ on their side would push (simulated)
-    if (S.day % 11 === 0 && S.trust < 50) w.raid += 18;
-
-    // Normalize & pick
-    const keys = Object.keys(w);
-    let total = 0;
-    for (const k of keys) {
-      w[k] = Math.max(0, w[k]);
-      total += w[k];
-    }
-    let r = Math.random() * total;
-    for (const k of keys) {
-      r -= w[k];
-      if (r <= 0) return k;
-    }
-    return "harass";
-  }
-
-  // --- Resolve day ---
-  function resolveDay(playerAction) {
-    S.eventText = null;
-    S.eventId = null;
-    S.dayMeta = null;
-    const logs = [];
-    const enemyAction = chooseEnemyAction(playerAction);
-    const flags = {};
-
-    let ourLoss = 0;
-    let theirLoss = 0;
-    let trustDelta = 0;
-    let hqDelta = 0; // positive = more HQ suspicion (bad)
-    let moraleDelta = 0;
-    let signalNearlyCaught = false;
-
-    // Aggression axis: higher = more hostile
-    const pAgg = { raid: 4, aggressive: 3, sniper: 2, harass: 1, ritual: 0, quiet: -1, signal: -1 }[playerAction];
-    const eAgg = { raid: 4, aggressive: 3, sniper: 2, harass: 1, ritual: 0, quiet: -1, signal: -1 }[enemyAction];
-
-    // Base casualties from mutual aggression
-    if (pAgg >= 3 || eAgg >= 3) {
-      ourLoss += rand(1, 2 + Math.max(0, eAgg));
-      theirLoss += rand(1, 2 + Math.max(0, pAgg));
-    } else if (pAgg >= 1 || eAgg >= 1) {
-      if (chance(0.45 + (pAgg + eAgg) * 0.08)) ourLoss += rand(0, 1);
-      if (chance(0.45 + (pAgg + eAgg) * 0.08)) theirLoss += rand(0, 1);
-    } else {
-      if (chance(0.08)) ourLoss += 1;
-      if (chance(0.08)) theirLoss += 1;
-    }
-
-    // HQ suspicion by posture (raid/aggressive look "proper" to brass)
-    switch (playerAction) {
-      case "raid":
-        hqDelta -= rand(14, 22);
-        break;
-      case "aggressive":
-        hqDelta -= rand(8, 14);
-        break;
-      case "sniper":
-        hqDelta -= rand(4, 9);
-        break;
-      case "harass":
-        hqDelta -= rand(2, 6);
-        break;
-      case "ritual":
-        hqDelta -= rand(1, 4);
-        if (S.systemLevel >= 2 && chance(0.3)) hqDelta += rand(2, 5);
-        break;
-      case "quiet":
-        hqDelta += rand(7, 13);
-        if (S.systemLevel >= 2) hqDelta += 4;
-        break;
-      case "signal":
-        hqDelta += rand(9, 16);
-        break;
-    }
-    if (S.trust >= 70 && S.day % 5 === 0) hqDelta += rand(2, 6);
-    if (pAgg >= 1 && S.hq > 20) hqDelta -= 1;
-
-    // Specific actions
-    if (playerAction === "raid") {
-      ourLoss += rand(2, 6);
-      theirLoss += rand(1, 5);
-      trustDelta -= rand(18, 28);
-      moraleDelta += chance(0.5) ? 4 : -6;
-      logs.push({ t: "bad", m: "The raid goes in under a thin moon. Wire, mud, shouting, bombs." });
-    }
-    if (enemyAction === "raid") {
-      ourLoss += rand(2, 6);
-      theirLoss += rand(1, 4);
-      trustDelta -= rand(12, 20);
-      moraleDelta -= rand(4, 10);
-      logs.push({ t: "bad", m: "They come over in the night. Bombs in the bay. The system, if any, is ashes." });
-    }
-
-    if (playerAction === "aggressive") {
-      theirLoss += rand(0, 3);
-      trustDelta -= rand(10, 16);
-      logs.push({ t: "sys", m: "You order searching fire and continuous harassing. The parapet smokes." });
-    }
-    if (enemyAction === "aggressive" && playerAction !== "raid") {
-      ourLoss += rand(0, 3);
-      trustDelta -= rand(6, 12);
-    }
-
-    if (playerAction === "sniper") {
-      if (chance(0.55)) {
-        theirLoss += 1;
-        logs.push({ t: "warn", m: "Your sniper claims a man on their fire-step." });
-      } else {
-        logs.push({ t: "sys", m: "The sniper waits all day. No clean shot — or the light is wrong." });
-      }
-      if (chance(0.4)) {
-        ourLoss += 1;
-        logs.push({ t: "bad", m: "They answer. A sentry falls." });
-      }
-      trustDelta -= rand(8, 14);
-    }
-    if (enemyAction === "sniper" && playerAction !== "sniper") {
-      if (chance(0.5)) {
-        ourLoss += 1;
-        logs.push({ t: "bad", m: "A sniper's bullet finds one of yours." });
-      }
-      trustDelta -= rand(4, 8);
-    }
-
-    if (playerAction === "harass") {
-      trustDelta -= rand(2, 6);
-      if (chance(0.35)) theirLoss += 1;
-      logs.push({ t: "sys", m: "Irregular bursts and rifle grenades keep them ducking." });
-    }
-
-    if (playerAction === "ritual") {
-      S.ritualDays++;
-      if (enemyAction === "ritual" || enemyAction === "quiet" || enemyAction === "signal") {
-        trustDelta += rand(6, 11);
-        moraleDelta += rand(1, 3);
-        logs.push({ t: "good", m: "Ritual fire: 09:00 and 16:00 into the same dead ground. They answer the same way. Nobody dies for nothing." });
-      } else if (eAgg >= 2) {
-        trustDelta -= rand(4, 8);
-        ourLoss += rand(0, 2);
-        logs.push({ t: "warn", m: "You fire the old pattern. They do not honour it today." });
-      } else {
-        trustDelta += rand(3, 6);
-        logs.push({ t: "sys", m: "Scheduled rounds into empty ground. The NCOs know the drill." });
-      }
-    }
-
-    if (playerAction === "quiet") {
-      if (enemyAction === "quiet" || enemyAction === "ritual" || enemyAction === "signal") {
-        trustDelta += rand(8, 14);
-        moraleDelta += rand(2, 5);
-        S.quietStreak++;
-        logs.push({ t: "good", m: "A quiet day. Birds. Distant guns from another sector. Men shave. Someone hangs washing." });
-      } else if (eAgg >= 2) {
-        ourLoss += rand(1, 3);
-        trustDelta -= rand(6, 12);
-        S.quietStreak = 0;
-        logs.push({ t: "bad", m: "You hold fire. They do not. Casualties among men who believed the line was sleeping." });
-      } else {
-        trustDelta += rand(3, 7);
-        S.quietStreak++;
-        logs.push({ t: "sys", m: "You order fire only if fired upon. The day stays mostly still." });
-      }
-    }
-
-    if (playerAction === "signal") {
-      S.signals++;
-      if (chance(0.12 + S.hq / 200)) {
-        signalNearlyCaught = true;
-        hqDelta += 15;
-        logs.push({ t: "warn", m: "A staff officer's field glasses linger on the wire. Someone almost reports a wave." });
-      }
-      if (enemyAction === "signal" || enemyAction === "quiet" || enemyAction === "ritual") {
-        trustDelta += rand(10, 16);
-        moraleDelta += rand(3, 6);
-        logs.push({ t: "good", m: "A tin of bully, a wave at stand-to, a shout in bad German or worse English. The wire between you thins." });
-        showSignal("— a hand across the wire —");
-      } else if (eAgg >= 2) {
-        trustDelta -= rand(8, 14);
-        ourLoss += chance(0.4) ? 1 : 0;
-        logs.push({ t: "bad", m: "Your signal is answered with a bullet. Never again, the men mutter — until they forget." });
-      } else {
-        trustDelta += rand(4, 8);
-        logs.push({ t: "sys", m: "You allow a cautious signal. They may have seen it." });
-      }
-    }
-
-    // Enemy ritual/quiet flavour when player was aggressive
-    if (enemyAction === "ritual" && pAgg >= 2) {
-      logs.push({ t: "event", m: "They still fire their old pattern into empty ground — as if inviting you back into the habit." });
-      trustDelta += 2;
-    }
-    if (enemyAction === "quiet" && pAgg >= 2) {
-      logs.push({ t: "event", m: "Their trench is strangely still under your fire. A few rifles answer, then stop." });
-    }
-    if (enemyAction === "signal" && playerAction !== "signal") {
-      logs.push({ t: "event", m: ENEMY_LABELS.signal });
-      if (pAgg <= 0) trustDelta += 5;
-    } else if (playerAction !== "raid" && enemyAction !== "raid") {
-      // Add enemy posture line if not already covered heavily
-      if (!logs.some((l) => l.m.includes("raid") || l.m.includes("Ritual") || l.m.includes("quiet day") || l.m.includes("signal"))) {
-        logs.push({ t: "sys", m: ENEMY_LABELS[enemyAction] });
-      }
-    }
-
-    // Betrayal: we attack after high trust
-    if (S.trust >= 50 && pAgg >= 3) {
-      S.truceBroken = true;
-      S.betrayalMemory = 3;
-      trustDelta -= 15;
-      flags.betrayal = true;
-      logs.push({ t: "bad", m: "You break an understanding. Across the wire, they will remember this week." });
-    }
-    if (S.trust >= 50 && eAgg >= 3 && pAgg <= 0) {
-      S.betrayalMemory = Math.min(3, S.betrayalMemory + 1);
-      flags.betrayal = true;
-      logs.push({ t: "warn", m: "They broke the custom. Trust is a casualty." });
-    }
-
-    // Decay betrayal memory
-    if (S.betrayalMemory > 0 && pAgg <= 0 && eAgg <= 0) {
-      if (chance(0.4)) S.betrayalMemory--;
-    } else if (pAgg >= 2) {
-      // keep it
-    } else if (S.day % 3 === 0 && S.betrayalMemory > 0 && pAgg <= 1) {
-      S.betrayalMemory = Math.max(0, S.betrayalMemory - 1);
-    }
-
-    // Quiet streak reset
-    if (pAgg >= 1) S.quietStreak = 0;
-
-    // Random day events (after action resolve)
-    const ev = rollEvent();
-    if (ev) {
-      ourLoss += ev.ourLoss || 0;
-      theirLoss += ev.theirLoss || 0;
-      trustDelta += ev.trust || 0;
-      hqDelta += ev.hq || 0;
-      moraleDelta += ev.morale || 0;
-      S.eventText = ev.text;
-      S.eventId = ev.id || null;
-      logs.push({ t: "event", m: ev.text });
-    }
-
-    // Weather / attrition trickle
-    if (chance(0.15)) {
-      ourLoss += 1;
-      flags.attrition = true;
-      logs.push({ t: "sys", m: "Mud, fever, or a random shell from far off. One man down without a battle." });
-    }
-
-    // Apply
-    ourLoss = Math.max(0, ourLoss);
-    theirLoss = Math.max(0, theirLoss);
-
-    S.men = clamp(S.men - ourLoss, 0, 200);
-    S.enemyMen = clamp(S.enemyMen - theirLoss, 0, 200);
-    S.casualties += ourLoss;
-    S.enemyCasualties += theirLoss;
-    S.trust = clamp(S.trust + trustDelta, 0, 100);
-    S.hq = clamp(S.hq + hqDelta, 0, 100);
-    S.lastPlayer = playerAction;
-    S.lastEnemy = enemyAction;
-    S.morale = clamp(S.morale + moraleDelta + (ourLoss >= 4 ? -5 : 0) + (S.trust > 60 ? 1 : 0), 0, 100);
-
-    if (ourLoss > 0 || theirLoss > 0) {
-      logs.push({
-        t: ourLoss >= 3 ? "bad" : "sys",
-        m: `Casualties today — Yours: ${ourLoss}. Theirs: ${theirLoss}. Strength now ${S.men}.`,
-      });
-    } else {
-      logs.push({ t: "good", m: "No one killed today on either side of this stretch of wire." });
-    }
-
-    updateSystemLevel();
-    logs.push({
-      t: "sys",
-      m: `Across the line: ${systemName()}. Trust ${S.trust}. HQ suspicion ${S.hq}.`,
-    });
-
-    S.log = logs;
-    S.dayMeta = buildDayContext(playerAction, enemyAction, ourLoss, theirLoss, flags);
-  }
-
-  function rollEvent() {
-    // Special calendar events
-    const d = new Date(S.startDate);
-    d.setDate(d.getDate() + S.day - 1);
-    const month = d.getMonth();
-    const date = d.getDate();
-
-    // Christmas adjacent
-    if (month === 11 && date === 25) {
-      return {
-        id: "christmas",
-        text: "Christmas Day. In places along the front, something larger than orders moves men. Carols. A football rumour. Officers tense.",
-        trust: rand(10, 20),
-        hq: rand(5, 12),
-        morale: rand(5, 12),
-        ourLoss: 0,
-        theirLoss: 0,
-      };
-    }
-
-    if (S.inspectionTomorrow) {
-      S.inspectionTomorrow = false;
-      return {
-        id: "inspection",
-        text: "Brigade inspection. You must look sharp and warlike. Every loophole manned. The understanding holds its breath.",
-        trust: -rand(2, 6),
-        hq: -rand(8, 14),
-        morale: -2,
-        ourLoss: chance(0.3) ? 1 : 0,
-        theirLoss: chance(0.2) ? 1 : 0,
-      };
-    }
-
-    if (!chance(0.28)) return null;
-
-    const table = [
-      {
-        w: 10,
-        f: () => ({
-          id: "artillery",
-          text: "Corps artillery drops a 'hate' on their support line. The quiet sector is quiet no longer for an hour.",
-          trust: -rand(4, 10),
-          ourLoss: chance(0.25) ? 1 : 0,
-          theirLoss: rand(1, 4),
-          morale: -2,
-          hq: -rand(2, 5),
-        }),
-      },
-      {
-        w: 8,
-        f: () => {
-          S.inspectionTomorrow = true;
-          return {
-            id: "inspection_warn",
-            text: "Word comes down: a staff visit tomorrow. Polish the war. Hide the washing line.",
-            trust: 0,
-            hq: rand(2, 5),
-            morale: -1,
-          };
-        },
-      },
-      {
-        w: 7,
-        f: () => {
-          S.greenReplacements = true;
-          return {
-            id: "green_enemy",
-            text: "They have relief opposite. Fresh faces. New unit. They do not know the local customs yet.",
-            trust: -rand(12, 22),
-            morale: -3,
-            hq: 0,
-          };
-        },
-      },
-      {
-        w: 6,
-        f: () => {
-          S.greenReplacements = false;
-          const n = rand(4, 12);
-          S.men = clamp(S.men + n, 0, 140);
-          return {
-            id: "draft",
-            text: `A draft of ${n} replacements arrives in the dark. Some are boys. The old hands teach them who not to shoot at breakfast.`,
-            trust: 0,
-            morale: rand(0, 3),
-            hq: 0,
-          };
-        },
-      },
-      {
-        w: 8,
-        f: () => ({
-          id: "rain",
-          text: "Rain for fourteen hours. Rifles foul. Everyone hates the same sky.",
-          trust: rand(1, 4),
-          morale: -rand(2, 5),
-          ourLoss: chance(0.2) ? 1 : 0,
-        }),
-      },
-      {
-        w: 5,
-        f: () => ({
-          id: "stretcher",
-          text: "A wounded man cries between the lines. Both sides hold fire while stretcher-bearers crawl.",
-          trust: rand(5, 12),
-          morale: rand(1, 4),
-          hq: rand(0, 4),
-        }),
-      },
-      {
-        w: 5,
-        f: () => ({
-          id: "paper",
-          text: "Division demands a 'spirit of the offensive' report. Paper bullets. Still dangerous.",
-          trust: 0,
-          hq: rand(6, 12),
-          morale: -2,
-        }),
-      },
-      {
-        w: 4,
-        f: () => ({
-          id: "rum",
-          text: "Rum issue. Songs travel farther than they should. An NCO pretends not to hear the German chorus.",
-          trust: rand(3, 8),
-          morale: rand(4, 8),
-          hq: rand(2, 6),
-        }),
-      },
-      {
-        w: 4,
-        f: () => ({
-          id: "raid_pressure",
-          text: "A brass hat at the rear wants a prisoner. Pressure for a raid within the week.",
-          trust: -2,
-          hq: rand(4, 8),
-          morale: -3,
-        }),
-      },
-      {
-        w: 3,
-        f: () => {
-          S.greenReplacements = false;
-          return {
-            id: "old_company",
-            text: "Opposite, the old company is back — men who knew the mealtime truce. A helmet tips, almost like a nod.",
-            trust: rand(8, 15),
-            morale: 2,
-          };
-        },
-      },
-    ];
-
-    let total = table.reduce((s, x) => s + x.w, 0);
-    let r = Math.random() * total;
-    for (const row of table) {
-      r -= row.w;
-      if (r <= 0) return row.f();
-    }
-    return table[0].f();
-  }
-
-  function showSignal(text) {
-    const el = document.getElementById("map-signal");
-    el.textContent = text;
-    el.classList.add("show");
-    setTimeout(() => el.classList.remove("show"), 2200);
-  }
-
-  function checkEnd() {
-    if (S.men <= 0) {
-      S.gameOver = true;
-      S.ending = "destroyed";
-      return true;
-    }
-    if (S.hq >= 95) {
-      S.gameOver = true;
-      S.ending = "relieved";
-      return true;
-    }
-    if (S.morale <= 5) {
-      S.gameOver = true;
-      S.ending = "mutiny";
-      return true;
-    }
-    if (S.day >= DAYS_GOAL) {
-      S.gameOver = true;
-      if (S.trust >= 75 && S.casualties < 25 && S.systemLevel >= 2) S.ending = "liveletlive";
-      else if (S.trust >= 55 && S.casualties < 40) S.ending = "quiet";
-      else if (S.casualties < 20 && S.trust < 40) S.ending = "iron";
-      else if (S.casualties >= 50) S.ending = "butcher";
-      else S.ending = "survived";
-      return true;
-    }
-    return false;
-  }
-
-  const ENDINGS = {
-    liveletlive: {
-      title: "The Live and Let Live System",
-      epitaph: "An informal order held the line better than the staff diary ever would.",
-      text: "For weeks your stretch of front learned its own rules: when to fire, when to look away, which shell-holes were safe to leave alone. Men on both sides went home in the mind long before leave papers. High Command never blessed it. History almost forgot it. Your company is relieved with most of its names still on the roll.",
-    },
-    quiet: {
-      title: "A Quiet Sector",
-      epitaph: "Not peace — a habit of not dying for no reason.",
-      text: "The understanding was never complete, but it was enough. Ritual shots. Still mornings. The war went on elsewhere, loudly. You hand over the trench to the next battalion with a few muttered tips about breakfast hours.",
-    },
-    iron: {
-      title: "Iron Discipline",
-      epitaph: "You kept the offensive spirit. The wire stayed clean of friendship.",
-      text: "No truce took root opposite you. Casualties stayed controlled by vigilance, not by custom. Staff is pleased. The men are tired in a different way. You are relieved as a company that 'maintained pressure.'",
-    },
-    butcher: {
-      title: "Butcher's Bill",
-      epitaph: "The sector was quiet on the map. The graves say otherwise.",
-      text: "Raids, sniping, and broken trust filled the cemetery behind the support line. You held the ground. You did not hold the men. Relief comes to a thinner company.",
-    },
-    survived: {
-      title: "Relief",
-      epitaph: "Thirty days. Still here.",
-      text: "Neither a model of aggression nor a legend of truce — only a company that endured a month of mud, chance shells, and imperfect choices. The next sector may be worse. They usually are.",
-    },
-    destroyed: {
-      title: "Company Destroyed",
-      epitaph: "The line held. The names did not.",
-      text: "Between raids, fire, and bad luck, the company ceases to exist as a fighting body. Survivors are folded into other units. The live and let live system needs living men.",
-    },
-    relieved: {
-      title: "Relieved of Command",
-      epitaph: "Lack of fighting spirit — the most dangerous diagnosis.",
-      text: "HQ suspicion hardens into action. You are removed for passivity or suspected fraternisation. A keener officer takes the company. Within a week the understanding opposite is shot to pieces.",
-    },
-    mutiny: {
-      title: "Morale Collapse",
-      epitaph: "Orders still come. Nobody answers them the same way.",
-      text: "The men will not be driven into another meaningless hate. Authority frays. You lose effective command before the calendar runs out.",
-    },
-  };
-
-  // --- UI ---
-  function $(id) {
-    return document.getElementById(id);
-  }
-
-  function showScreen(name) {
-    document.querySelectorAll(".screen").forEach((el) => el.classList.remove("active"));
-    $("screen-" + name).classList.add("active");
-  }
-
-  function renderStats() {
-    const menPct = (S.men / START_MEN) * 100;
-    $("stats").innerHTML = `
-      <div class="stat">
-        <div class="label">Day</div>
-        <div class="value">${S.day} / ${DAYS_GOAL}</div>
+  <div class="overlay" id="overlay-help" role="dialog" aria-label="How it works">
+    <div class="overlay-card help-box">
+      <div class="overlay-body" style="padding-top:0.7rem">
+        <h3>Orders of the Day</h3>
+        <ul>
+          <li><strong>Trust</strong> grows when both sides show restraint. It collapses under raids and sniping.</li>
+          <li><strong>HQ Suspicion</strong> rises if you look passive. Too high, and you are relieved.</li>
+          <li><strong>Ritual fire</strong> is the heart of the system: predictable shooting at empty ground.</li>
+          <li><strong>Beginner</strong> is the line only. <strong>Advanced</strong> adds mining under no man's land — clay-kicking, listening, camouflets. What you order above changes what you can hear and survive below.</li>
+          <li><strong>Aeroplanes, gas, and rations</strong> are not score-keeping. A kite can spot spoil; gas pools in holes; short rations slow the kickers and fray a quiet day.</li>
+          <li>The sergeant will brief you if asked — sometimes he is right.</li>
+        </ul>
+        <p>Inspired by the historical live-and-let-live system (Ashworth et al.).</p>
+        <button type="button" id="btn-help-close">Close</button>
       </div>
-      <div class="stat">
-        <div class="label">Company strength</div>
-        <div class="value">${S.men}</div>
-        <div class="bar men"><i style="width:${clamp(menPct,0,100)}%"></i></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay-film" role="dialog" aria-label="Sector film">
+    <div class="overlay-card">
+      <div class="newsreel-frame">
+        <video id="newsreel-video" playsinline muted loop preload="metadata"></video>
       </div>
-      <div class="stat">
-        <div class="label">Trust across the wire</div>
-        <div class="value">${S.trust}</div>
-        <div class="bar trust"><i style="width:${S.trust}%"></i></div>
+      <div class="newsreel-caption">
+        <div class="newsreel-tag">Sector film · 1915</div>
+        <div class="newsreel-label" id="newsreel-label">—</div>
       </div>
-      <div class="stat">
-        <div class="label">HQ suspicion</div>
-        <div class="value">${S.hq}</div>
-        <div class="bar hq"><i style="width:${S.hq}%"></i></div>
+      <div class="overlay-body">
+        <button type="button" class="primary" id="btn-film-close" style="width:100%">Continue</button>
       </div>
-      <div class="stat">
-        <div class="label">Morale</div>
-        <div class="value">${S.morale}</div>
-        <div class="bar morale"><i style="width:${S.morale}%"></i></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay-sergeant" role="dialog" aria-label="Sergeant's briefing">
+    <div class="overlay-card">
+      <div class="newsreel-frame">
+        <video id="sgt-video" playsinline muted loop preload="metadata"></video>
       </div>
-      <div class="stat">
-        <div class="label">Understanding</div>
-        <div class="value" style="font-size:0.95rem">${systemName()}</div>
+      <div class="newsreel-caption">
+        <div class="newsreel-tag">Sergeant's reel</div>
+        <div class="newsreel-label" id="sgt-label">Briefing</div>
       </div>
-    `;
-  }
-
-  function renderLog() {
-    $("log").innerHTML = S.log
-      .map((l) => `<p class="${l.t || ""}">${l.m}</p>`)
-      .join("");
-    $("log").scrollTop = $("log").scrollHeight;
-  }
-
-  function renderEvent() {
-    const b = $("event-banner");
-    if (S.eventText) {
-      b.textContent = S.eventText;
-      b.classList.add("show");
-    } else {
-      b.classList.remove("show");
-      b.textContent = "";
-    }
-  }
-
-  function renderActions() {
-    const grid = $("actions");
-    grid.innerHTML = "";
-    const order = ["ritual", "quiet", "signal", "harass", "sniper", "aggressive", "raid"];
-    for (const id of order) {
-      const a = ACTIONS[id];
-      // Signal unlocked a bit always but risky; still available
-      const btn = document.createElement("button");
-      btn.className = a.cls;
-      btn.innerHTML = `<span class="name">${a.name}</span><span class="hint">${a.hint}</span>`;
-      btn.addEventListener("click", () => onAction(id));
-      grid.appendChild(btn);
-    }
-  }
-
-  function renderDayHeader() {
-    $("day-title").textContent = `Day ${S.day}`;
-    $("day-date").textContent = dateStr(S.day);
-  }
-
-  function renderAll() {
-    renderStats();
-    renderDayHeader();
-    renderLog();
-    renderEvent();
-    renderActions();
-  }
-
-  function onAction(id) {
-    if (S.gameOver) return;
-    resolveDay(id);
-    renderAll();
-
-    // Day-result sector film
-    const clip = pickNewsreel(S.dayMeta || { player: id });
-    playNewsreel(clip);
-
-    if (checkEnd()) {
-      setTimeout(showEnding, 900);
-      return;
-    }
-
-    S.day++;
-    // Soft: green replacements fade
-    if (S.greenReplacements && chance(0.35)) S.greenReplacements = false;
-
-    renderDayHeader();
-    renderStats();
-  }
-
-  function showEnding() {
-    const e = ENDINGS[S.ending] || ENDINGS.survived;
-    const endClip = pickNewsreel({
-      player: S.lastPlayer,
-      enemy: S.lastEnemy,
-      eventId: null,
-      flags: {},
-      ending: S.ending,
-    });
-
-    stopNewsreel();
-
-    const reelHtml = endClip
-      ? `<div class="newsreel show ending-reel">
-          <div class="newsreel-frame">
-            <video id="ending-newsreel-video" playsinline muted loop autoplay preload="metadata"
-              src="${NEWSREEL_BASE + endClip.file}"></video>
-          </div>
-          <div class="newsreel-caption">
-            <span class="newsreel-tag">Final reel</span>
-            <span class="newsreel-label">${endClip.label || endClip.id}</span>
-          </div>
-        </div>`
-      : "";
-
-    $("ending").innerHTML = `
-      <h2>${e.title}</h2>
-      <div class="epitaph">${e.epitaph}</div>
-      ${reelHtml}
-      <p>${e.text}</p>
-      <div class="scoreboard">
-        <div><span>Days held</span>${Math.min(S.day, DAYS_GOAL)}</div>
-        <div><span>Men remaining</span>${S.men}</div>
-        <div><span>Your casualties</span>${S.casualties}</div>
-        <div><span>Enemy casualties (est.)</span>${S.enemyCasualties}</div>
-        <div><span>Final trust</span>${S.trust}</div>
-        <div><span>HQ suspicion</span>${S.hq}</div>
-        <div><span>Ritual days</span>${S.ritualDays}</div>
-        <div><span>Understanding</span>${systemName()}</div>
+      <div class="overlay-body" id="sgt-body"></div>
+      <div class="overlay-body" style="padding-top:0">
+        <button type="button" class="primary" id="btn-sgt-close" style="width:100%">Dismiss</button>
       </div>
-      <p style="color:var(--khaki-dark);font-size:0.9rem">
-        Historically, “live and let live” thrived in quiet sectors where units faced each other long enough to learn reciprocity —
-        and withered under raids, reliefs, and high-command pressure for aggression.
-      </p>
-    `;
-    showScreen("end");
-    const ev = document.getElementById("ending-newsreel-video");
-    if (ev) {
-      const p = ev.play();
-      if (p && p.catch) p.catch(() => {});
-    }
-  }
-
-  let fieldRadio = null;
-
-  async function startFieldRadio() {
-    if (typeof WWIRadio === "undefined") {
-      console.warn("Field radio script not loaded");
-      return;
-    }
-    try {
-      if (!fieldRadio) {
-        fieldRadio = await WWIRadio.mount(document.body, {
-          base: "assets/audio/",
-          volume: 0.32,
-          shuffle: true,
-        });
-      }
-      // Explicit play from the Take Command click (user gesture chain)
-      await fieldRadio.play();
-      // If still paused (slow buffer), one more attempt shortly after
-      if (fieldRadio.audio && fieldRadio.audio.paused) {
-        setTimeout(() => {
-          fieldRadio.play().catch(() => {});
-        }, 250);
-      }
-    } catch (err) {
-      console.warn("Field radio could not start", err);
-    }
-  }
-
-  function startGame() {
-    newGame();
-    stopNewsreel();
-    S.log = [
-      {
-        t: "event",
-        m: "November 1915. You take over a waterlogged stretch of line. The previous company left odd notes: 'Don't snipe at 8am. They don't. We don't.'",
-      },
-      {
-        t: "sys",
-        m: `Day 1. ${S.men} men. Trust across the wire is thin. HQ is watching somewhere behind the duckboards.`,
-      },
-      {
-        t: "sys",
-        m: "Choose today's posture. The men opposite will answer in kind — eventually.",
-      },
-    ];
-    showScreen("game");
-    renderAll();
-    // Unlock + start PD wartime 78s (browser requires user gesture)
-    void startFieldRadio();
-    void loadNewsreelCatalog();
-  }
-
-  // Prefetch catalog early
-  void loadNewsreelCatalog();
-
-  // Hooks
-  $("btn-start").addEventListener("click", startGame);
-  $("btn-again").addEventListener("click", startGame);
-  $("btn-help").addEventListener("click", () => {
-    $("help-panel").style.display = "block";
-  });
-  $("btn-help-close").addEventListener("click", () => {
-    $("help-panel").style.display = "none";
-  });
-})();
-  </script>
+    </div>
+  </div>
 </body>
 </html>
-
