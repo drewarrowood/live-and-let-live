@@ -194,6 +194,30 @@
       "file": "inspection_warning.mp4",
       "label": "Staff Visit Tomorrow",
       "match": { "priority": 78, "eventId": "inspection_warn" }
+    },
+    {
+      "id": "aeroplane",
+      "file": "night_flare.mp4",
+      "label": "Aeroplane Over the Line",
+      "match": { "priority": 82, "eventId": "aeroplane" }
+    },
+    {
+      "id": "gas_cloud",
+      "file": "open_hostility.mp4",
+      "label": "Gas",
+      "match": { "priority": 86, "eventId": "gas" }
+    },
+    {
+      "id": "short_rations",
+      "file": "mud_attrition.mp4",
+      "label": "Short Rations",
+      "match": { "priority": 76, "eventId": "short_rations" }
+    },
+    {
+      "id": "mine_fired",
+      "file": "corps_artillery.mp4",
+      "label": "Mine Fired",
+      "match": { "priority": 88, "flag": "mine_fired" }
     }
   ]
 }
