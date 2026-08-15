@@ -139,6 +139,7 @@
       hqSmellsMine: false,
       hqWantsRaid: false,
       hqWantsGas: false,
+      gasPending: false,
       gasPooled: false,
       lastMineTool: null,
       minersLost: 0,
@@ -389,7 +390,7 @@
 
     // Breaking the informal truce above — they flood or camouflet
     const broke = playerAction === "raid" || playerAction === "sniper";
-    if (broke && mine.ourCells().length && (S.trust >= 28 || S.systemLevel >= 1 || chance(0.8))) {
+    if (broke && mine.ourCells().length) {
       const hit = mine.floodOrCamouflet();
       if (hit.ok) {
         flags.camouflet = true;
@@ -784,10 +785,14 @@
       };
     }
 
-    if (S.hqWantsGas && chance(0.5)) {
+    if (S.gasPending || (S.hqWantsGas && chance(0.65))) {
+      S.gasPending = false;
       return makeGasEvent(playerAction, flags);
     }
 
+    if (S.mode === "advanced" && spoilLevel() >= 8 && !S.airSpotted && S.day >= 2) {
+      return makeAeroplaneEvent(flags);
+    }
     if (S.airSpotted && spoilLevel() > 18 && chance(0.4)) {
       return makeAeroplaneEvent(flags);
     }
@@ -939,6 +944,9 @@
     if (spoil >= 16 || crater || flags.dug) {
       S.airSpotted = true;
       S.hqSmellsMine = true;
+      S.hqWantsRaid = true;
+      S.hqWantsGas = true;
+      S.gasPending = true;
       flags.air_spot = true;
       return {
         id: "aeroplane",

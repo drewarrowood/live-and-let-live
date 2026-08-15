@@ -346,8 +346,8 @@
       background: #16120e;
       overflow: hidden;
     }
-    .app.advanced .mine-wrap { display: flex; }
-    .app.advanced .log { flex: 0.7; }
+    .app.advanced .mine-wrap { display: flex; flex: 1.55; }
+    .app.advanced .log { flex: 0.48; }
     .mine-tools {
       display: flex;
       gap: 0.22rem;
@@ -514,7 +514,7 @@
     .help-box ul { margin: 0 0 0.5rem 1.1rem; }
     .help-box li { margin-bottom: 0.28rem; }
 
-    /* Field radio: compact, does not force page scroll */
+    /* Field radio: compact, does not force page scroll or cover orders */
     .ww1-radio {
       bottom: max(6px, env(safe-area-inset-bottom)) !important;
       right: max(8px, env(safe-area-inset-right)) !important;
@@ -523,7 +523,16 @@
       max-width: min(240px, calc(100vw - 7.5rem)) !important;
       z-index: 30;
     }
-    .ww1-radio.minimized { max-width: min(188px, calc(100vw - 7.5rem)) !important; }
+    .ww1-radio.minimized {
+      max-width: min(168px, calc(100vw - 8rem)) !important;
+    }
+    .ww1-radio.minimized header { padding: 0.22rem 0.4rem !important; }
+    .ww1-radio.minimized .badge { display: none; }
+
+    @media (max-width: 819px) {
+      .app.advanced .action-grid button .hint { display: none; }
+      .app.advanced .action-grid button { min-height: 2.3rem; padding: 0.28rem 0.45rem; }
+    }
 
     @media (max-height: 700px) {
       .dusk-svg { height: 22%; min-height: 56px; }
